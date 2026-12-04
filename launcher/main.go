@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -29,6 +30,9 @@ import (
 var (
 	portaPadrao = "47318" // fixa: o navegador guarda o progresso por origem (host:porta)
 	edicao      = ""
+	// "1" na versão pessoal: na primeira execução baixa os ícones do GTA VI para icones/
+	// (o instalador não leva as imagens; elas vão direto da fonte pública para o seu PC).
+	autoIcones = ""
 )
 
 const (
@@ -56,6 +60,18 @@ func main() {
 	}
 	_ = os.MkdirAll(filepath.Join(baseDir, packsDir), 0o755)
 
+	if autoIcones == "1" {
+		if _, err := os.Stat(filepath.Join(baseDir, "icones", "manifest.json")); err != nil {
+			fmt.Println("Primeira execução: baixando os ícones do GTA para", filepath.Join(baseDir, "icones"), "…")
+			if v, err := baixarIcones(); err != nil {
+				fmt.Println("Aviso: não foi possível baixar os ícones agora (", err, "). O mapa usa os selos próprios;")
+				fmt.Println("tente de novo em Dados > Ícones > Baixar ícones do GTA.")
+			} else {
+				fmt.Println("Ícones do GTA instalados (icon-set v" + v + ").")
+			}
+		}
+	}
+
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)
 	url := fmt.Sprintf("http://%s/", addr)
 
@@ -79,6 +95,20 @@ func main() {
 	})
 	mux.HandleFunc("/api/state", handleState)
 	mux.HandleFunc("/api/packs", handlePacks)
+	mux.HandleFunc("/api/icones/baixar", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "use POST", http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		v, err := baixarIcones()
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "erro": err.Error()})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "versao": v})
+	})
 	// Pacote local de ícones (opcional): <pasta do programa>/icones/manifest.json + atlas.png
 	mux.Handle("/icones/", http.StripPrefix("/icones/", noDirListing(http.FileServer(http.Dir(filepath.Join(baseDir, "icones"))))))
 	mux.Handle("/pacotes/", http.StripPrefix("/pacotes/", noDirListing(http.FileServer(http.Dir(filepath.Join(baseDir, packsDir))))))
@@ -285,4 +315,62 @@ func fail(err error) {
 		_, _ = fmt.Scanln()
 	}
 	os.Exit(1)
+}
+
+// baixarIcones busca o conjunto público de ícones do GTA VI (o mesmo usado pelo mapa do MapGenie)
+// e grava icones/manifest.json + icones/atlas.png ao lado do programa, só para uso local.
+func baixarIcones() (string, error) {
+	c := &http.Client{Timeout: 30 * time.Second}
+	get := func(url string, max int64) ([]byte, error) {
+		req, _ := http.NewRequest(http.MethodGet, url, nil)
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Leonida100 local)")
+		resp, err := c.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("HTTP %d em %s", resp.StatusCode, url)
+		}
+		return io.ReadAll(io.LimitReader(resp.Body, max))
+	}
+	ver := "195"
+	if page, err := get("https://mapgenie.io/grand-theft-auto-6/maps/leonida", 8<<20); err == nil {
+		if m := regexp.MustCompile(`icon-set/build/v([0-9]+)`).FindSubmatch(page); m != nil {
+			ver = string(m[1])
+		}
+	}
+	base := "https://media.mapgenie.io/v2/assets/prod/games/grand-theft-auto-6/icon-set/build/v" + ver + "/"
+	man, err := get(base+"manifest.json", 4<<20)
+	if err != nil {
+		return "", err
+	}
+	var probe struct {
+		Glyphs     map[string]any `json:"glyphs"`
+		Categories map[string]any `json:"categories"`
+	}
+	if json.Unmarshal(man, &probe) != nil || len(probe.Glyphs) == 0 || len(probe.Categories) == 0 {
+		return "", errors.New("manifest.json inesperado")
+	}
+	atlas, err := get(base+"atlas.png", 16<<20)
+	if err != nil {
+		return "", err
+	}
+	if len(atlas) < 8 || string(atlas[1:4]) != "PNG" {
+		return "", errors.New("atlas.png inválido")
+	}
+	dir := filepath.Join(baseDir, "icones")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	for name, data := range map[string][]byte{"atlas.png": atlas, "manifest.json": man} {
+		tmp := filepath.Join(dir, name+".tmp")
+		if err := os.WriteFile(tmp, data, 0o644); err != nil {
+			return "", err
+		}
+		if err := os.Rename(tmp, filepath.Join(dir, name)); err != nil {
+			return "", err
+		}
+	}
+	return ver, nil
 }

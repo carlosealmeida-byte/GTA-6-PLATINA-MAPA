@@ -89,7 +89,7 @@ Para corrigir categorias, contagens ou requisitos, edite `data-src/*.json` e rod
 
 O programa aceita um **pacote local de ícones**: `atlas.png` + `manifest.json`, no formato do conjunto de ícones do GTA VI usado no mapa do MapGenie. Com o pacote, 104 das 117 categorias passam a usar os ícones do jogo; as demais continuam com os selos próprios. Esses arquivos **não fazem parte do repositório nem do instalador público**: ficam só no seu computador.
 
-- **Instalador pessoal:** `tools/build_personal.sh` baixa os ícones na hora e gera `build/pessoal/Leonida100-Pessoal-Instalador.exe`. Ele instala em `%LOCALAPPDATA%\Leonida100-Pessoal`, com atalhos "Leonida 100% (ícones GTA)" e porta 47319, separado da versão normal. O progresso de cada versão é independente; use *Dados → Exportar/Importar* para levar o progresso de uma para a outra.
+- **Instalador pessoal:** `dist/Leonida100-Pessoal-Instalador.exe`, gerado por `tools/build_personal.sh`. Ele instala em `%LOCALAPPDATA%\Leonida100-Pessoal`, com atalhos "Leonida 100% (ícones GTA)" e porta 47319, separado da versão normal. **Na primeira vez que você abre o programa**, ele baixa os ícones do GTA para a pasta `icones\` do seu PC; o instalador em si não contém as imagens. Também dá para baixar de novo em *Dados → Ícones → Baixar ícones do GTA*. O progresso de cada versão é independente; use *Dados → Exportar/Importar* para levar o progresso de uma para a outra.
 - **Sem reinstalar:** coloque `atlas.png` e `manifest.json` numa pasta `icones/` ao lado do `Leonida100.exe`, ou use *Dados → Ícones → Carregar pacote*. Também funciona na pré-visualização online, e o pacote fica salvo só no seu navegador.
 
 ## Gerar o instalador

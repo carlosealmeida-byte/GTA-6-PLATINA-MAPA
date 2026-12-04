@@ -6,12 +6,12 @@ Unicode true
 
 !define VERSION "1.2.0"
 !ifdef PESSOAL
-  ; Versão pessoal (makensis -DPESSOAL): ícones do GTA embutidos, instalação e porta separadas.
-  ; Gerada por tools/build_personal.sh; NÃO é publicada no repositório.
+  ; Versão pessoal (makensis -DPESSOAL): instalação e porta separadas; na 1ª execução o programa
+  ; baixa os ícones do GTA para icones\ no PC do usuário. O instalador não contém essas imagens.
   !define APPNAME "Leonida 100% (ícones GTA)"
   !define APPID "Leonida100-Pessoal"
   !define EXESRC "..\build\pessoal\Leonida100.exe"
-  OutFile "..\build\pessoal\Leonida100-Pessoal-Instalador.exe"
+  OutFile "..\dist\Leonida100-Pessoal-Instalador.exe"
 !else
   !define APPNAME "Leonida 100%"
   !define APPID "Leonida100"
@@ -48,12 +48,6 @@ Section "Programa" SecMain
   File "..\LICENSE"
   File "..\Abrir Leonida 100%.bat"
   File /r "..\app"
-!ifdef PESSOAL
-  RMDir /r "$INSTDIR\icones"
-  SetOutPath "$INSTDIR\icones"
-  File "..\build\pessoal\icones\manifest.json"
-  File "..\build\pessoal\icones\atlas.png"
-!endif
   SetOutPath "$INSTDIR\docs"
   File "..\docs\ANALISE-FONTES.md"
   File "..\docs\RELATORIO-VALIDACAO.md"

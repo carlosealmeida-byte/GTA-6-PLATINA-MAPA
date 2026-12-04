@@ -84,6 +84,20 @@
         else { st.options.iconStyle = "gta"; await this.loadIconPack(); if (!App.Icons.pack) U.toast("Nenhum pacote de ícones encontrado. Use “Carregar pacote”."); }
         App.Store.touch("filters"); this.renderIconStatus();
       });
+      const dl = $("#btn-icons-download");
+      dl.hidden = !App.Store.server;
+      dl.addEventListener("click", async () => {
+        dl.disabled = true; U.toast("Baixando os ícones do GTA para a pasta icones/ do programa…", 8000);
+        try {
+          const r = await fetch("api/icones/baixar", { method: "POST" });
+          const j = await r.json();
+          if (!j.ok) throw new Error(j.erro || "falha");
+          App.Store.state.options.iconStyle = "gta"; App.Store.touch("filters");
+          await this.loadIconPack();
+          U.toast("Ícones do GTA instalados (v" + j.versao + ").");
+        } catch (e) { alert("Não foi possível baixar os ícones: " + e.message); }
+        finally { dl.disabled = false; }
+      });
       $("#btn-icons-forget").addEventListener("click", () => { try { localStorage.removeItem(this.PACK_KEY); } catch (e) {} U.toast("Pacote salvo removido deste navegador."); });
     },
 
