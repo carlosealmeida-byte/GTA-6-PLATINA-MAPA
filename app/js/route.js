@@ -108,7 +108,7 @@
       // lista de categorias com pontos para "Escolher categorias…"
       const box = $("#route-cats"), prev = new Set($$("#route-cats input:checked").map((i) => i.value));
       box.innerHTML = Object.values(M.cats).filter((c) => M.byCat[c.id].length).map((c) =>
-        `<label><input type="checkbox" value="${c.id}" ${prev.has(c.id) ? "checked" : ""}> ${esc(c.icon)} ${esc(c.name)} <span class="muted">(${M.byCat[c.id].length})</span></label>`).join("");
+        `<label><input type="checkbox" value="${c.id}" ${prev.has(c.id) ? "checked" : ""}> ${App.Icons.html(c.id, c.group, 18)} ${esc(c.name)} <span class="muted">(${M.byCat[c.id].length})</span></label>`).join("");
       this.onTargetChange();
     },
     onTargetChange() {
@@ -319,7 +319,7 @@
         const c = M.cats[p.c], isDone = S.isDone(p.id);
         html.push(`<li data-id="${esc(p.id)}" class="${isDone ? "done" : ""} ${i === next ? "next" : ""}">
           <span class="num">${i + 1}</span>
-          <span class="rn">${esc(p.n)}<small>${esc(c.icon)} ${esc(c.name)} · +${U.fmtDist(r.legs[i])}</small></span>
+          <span class="rn">${App.Icons.html(p.c, c.group, 18)} ${esc(p.n)}<small>${esc(c.name)} · +${U.fmtDist(r.legs[i])}</small></span>
           <button class="small" data-toggle="${esc(p.id)}" title="${isDone ? "Desmarcar" : "Marcar como coletado"}">${isDone ? "↺" : "✓"}</button>
         </li>`);
       });

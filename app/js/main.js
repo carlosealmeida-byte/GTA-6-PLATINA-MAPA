@@ -6,6 +6,7 @@
   App.events = {
     mapClick(e, p) {
       if (App.Route.consumePick(e.latlng)) return;
+      if (App.IO.capture.active) return App.IO.capturePoint(e.latlng);
       if (p) return this.openPoint(p, false);
       if (document.getElementById("opt-edit").checked) App.IO.openEditor(null, { x: e.latlng.lng, y: e.latlng.lat });
     },
@@ -41,6 +42,7 @@
       if (!p) return;
       const map = App.MapView.map;
       if (fly) App.MapView.focus(p, 5);
+      App.MapView.layer.selected = p; App.MapView.layer._redraw();
       const open = () => {
         const pop = L.popup({ maxWidth: 340, autoPanPadding: [40, 40] }).setLatLng([p.y, p.x]).setContent(App.UI.popupHtml(p)).openOn(map);
         const el = pop.getElement();

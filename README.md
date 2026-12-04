@@ -6,7 +6,9 @@ Mapa interativo **offline** de Leonida (GTA VI), com filtros separados para **10
 
 ## Como abrir
 
-**Windows:** dê dois cliques em **`Leonida100.exe`**. O navegador abre em `http://127.0.0.1:47318`. Deixe a janela preta aberta enquanto usa o mapa. O progresso é salvo em `progresso.json`, nesta pasta, e há cópias diárias em `backups/`.
+**Windows, com instalador (recomendado):** baixe e execute **`dist/Leonida100-Instalador.exe`** (≈ 43 MB). Ele instala só para o seu usuário, sem pedir administrador, em `%LOCALAPPDATA%\Leonida100`, e cria atalhos na área de trabalho e no menu Iniciar. Instalar uma versão nova por cima **mantém o progresso**. Ao desinstalar, o programa pergunta antes de apagar o progresso; o padrão é mantê-lo.
+
+**Windows, sem instalar:** baixe o repositório (Code → Download ZIP), extraia e dê dois cliques em **`Abrir Leonida 100%.bat`** ou em **`Leonida100.exe`**. O navegador abre em `http://127.0.0.1:47318`. Deixe a janela preta aberta enquanto usa o mapa. O progresso é salvo em `progresso.json`, nesta pasta, e há cópias diárias em `backups/`.
 
 **Sem o executável:** abra `app/index.html` no navegador. Tudo funciona, mas o progresso fica só no armazenamento do navegador. Use *Dados → Exportar progresso* para fazer backup.
 
@@ -29,6 +31,9 @@ Funciona sem internet: o mapa, os tiles e os dados estão todos na pasta `app/`.
   - **meta parcial**: "visitar só 100" faz o otimizador descartar os itens mais fora de mão;
   - números da ordem no mapa, lista lateral agrupada por bairro, distância total e restante, tempo estimado e economia em relação à ordem cadastrada e ao "vizinho mais próximo";
   - **recálculo automático** quando você marca um item como coletado, partindo dali.
+- **Ícones próprios no estilo dos mapas do GTA**: selos chapados com contorno preto grosso e pictograma em negrito, um por categoria (mais de 80). A forma do selo indica a família: ● colecionável, ■ atividade/serviço/veículo, ◆ roubo, ⬣ gangue. Há estados visuais de pendente, concluído (cinza com ✓ verde), duvidoso (selo laranja com "?") e selecionado (contorno dourado). Os ícones foram desenhados para este projeto, sem copiar imagens de outros sites.
+- **Agrupamento de pontos próximos**: os pontos próximos viram um selo com a contagem e um anel colorido por família, e se separam conforme você aproxima o mapa. Clique no grupo para aproximar. Pode ser desligado em *Filtros*.
+- **Captura rápida** (aba *Dados*): você escolhe a categoria uma vez e cada clique no mapa cadastra um ponto, com nome numerado automaticamente. Duplicatas a menos de 8 m são ignoradas, `Ctrl+Z` desfaz e `Esc` encerra.
 - **Cadastro e importação de pontos**: modo de edição (clique no mapa), botão direito no mapa, ou importação de JSON, CSV, GeoJSON e coleções do markers.gtadb.org. Arquivos colocados em `pacotes/` aparecem para importar com um clique.
 
 ## Situação dos dados — leia antes de usar
@@ -44,12 +49,16 @@ Veja [`docs/ANALISE-FONTES.md`](docs/ANALISE-FONTES.md) para a análise completa
 
 ```
 Leonida100.exe        launcher para Windows (servidor local + salvamento em arquivo)
+Abrir Leonida 100%.bat  atalho que abre o launcher (ou o index.html, se o .exe faltar)
+dist/                 instalador para Windows
+installer/            script NSIS do instalador
 app/                  o aplicativo (HTML/CSS/JS puro + Leaflet), abre offline
   data/catalog.js     categorias, fontes, requisitos (gerado)
   data/points.js      pontos (gerado a partir do gtadb.org)
   data/navgrid.js     grade terra/água para rotas terrestres (gerada dos tiles)
   tiles/              mapa-base do gtadb.org (CC BY 4.0), zoom 0–6
   js/route-solver.js  otimizador de rotas (TSP)
+  js/icons.js         conjunto de ícones próprio (SVG)
 data-src/             fontes editáveis: catalog.json, requirements.json, sources.json
 tools/                build_data.py, build_navgrid.py, test-route.js
 launcher/             código Go do launcher
@@ -75,6 +84,12 @@ python3 tools/build_navgrid.py                   # só se os tiles mudarem
 ```
 
 Para corrigir categorias, contagens ou requisitos, edite `data-src/*.json` e rode `build_data.py`. O script valida as referências e falha se algo estiver inconsistente.
+
+## Gerar o instalador
+
+```bash
+makensis installer/leonida100.nsi   # gera dist/Leonida100-Instalador.exe
+```
 
 ## Compilar o .exe
 

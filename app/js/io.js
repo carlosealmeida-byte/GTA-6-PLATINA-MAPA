@@ -24,8 +24,67 @@
         if (e.target.checked) U.toast("Modo de edição: clique no mapa para adicionar um ponto.");
       });
       const sel = $("#point-cat");
-      sel.innerHTML = App.Model.groups.map((g) => `<optgroup label="${esc(g.name)}">${g.categories.filter((c) => c.id !== "gtadb_landmark").map((c) => `<option value="${c.id}">${esc(c.icon)} ${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
+      sel.innerHTML = App.Model.groups.map((g) => `<optgroup label="${esc(g.name)}">${g.categories.filter((c) => c.id !== "gtadb_landmark").map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
       this.loadPacks();
+      this.initCapture();
+    },
+
+    /* ---------- captura rápida ---------- */
+    capture: { active: false, added: [] },
+    initCapture() {
+      const sel = $("#cap-cat");
+      sel.innerHTML = App.Model.groups.map((g) => `<optgroup label="${esc(g.name)}">${g.categories.filter((c) => c.id !== "gtadb_landmark").map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
+      $("#btn-capture").addEventListener("click", () => this.startCapture());
+      $("#cap-stop").addEventListener("click", () => this.stopCapture());
+      $("#cap-undo").addEventListener("click", () => this.undoCapture());
+      document.addEventListener("keydown", (e) => {
+        if (!this.capture.active) return;
+        if (e.key === "Escape") this.stopCapture();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); this.undoCapture(); }
+      });
+    },
+    startCapture(catId) {
+      const vis = Array.from(App.Model.visibleCategories()).filter((c) => c !== "gtadb_landmark");
+      if (catId) $("#cap-cat").value = catId;
+      else if (this._lastCat) $("#cap-cat").value = this._lastCat;
+      else if (vis[0]) $("#cap-cat").value = vis[0];
+      this.capture = { active: true, added: [] };
+      $("#cap-count").textContent = "0";
+      $("#capture-bar").hidden = false;
+      document.getElementById("app").classList.add("capturing");
+      U.toast("Captura rápida ligada: clique no mapa onde está cada item.");
+    },
+    stopCapture() {
+      if (!this.capture.active) return;
+      const n = this.capture.added.length;
+      this.capture.active = false;
+      $("#capture-bar").hidden = true;
+      document.getElementById("app").classList.remove("capturing");
+      U.toast(n ? `${n} ponto(s) cadastrados.` : "Captura encerrada.");
+    },
+    capturePoint(ll) {
+      const S = App.Store, M = App.Model, c = M.cats[$("#cap-cat").value];
+      if (!c) return;
+      this._lastCat = c.id;
+      const x = Math.round(ll.lng * 10) / 10, y = Math.round(ll.lat * 10) / 10;
+      const near = M.byCat[c.id].find((q) => Math.hypot(q.x - x, q.y - y) < 8);
+      if (near) return U.toast(`Já existe "${near.n}" a ${Math.hypot(near.x - x, near.y - y).toFixed(1)} m — ignorado.`);
+      const n = M.byCat[c.id].length + 1;
+      const p = { id: U.uid("u"), c: c.id, n: `${c.name} ${n}`, x, y, d: "", s: $("#cap-status").value,
+                  ref: "captura rápida " + new Date().toLocaleDateString("pt-BR") };
+      S.state.userPoints.push(p);
+      this.capture.added.push(p.id);
+      $("#cap-count").textContent = this.capture.added.length;
+      S.touch("points");
+    },
+    undoCapture() {
+      const id = this.capture.added.pop();
+      if (!id) return U.toast("Nada para desfazer.");
+      const S = App.Store;
+      S.state.userPoints = S.state.userPoints.filter((q) => q.id !== id);
+      delete S.state.done[id];
+      $("#cap-count").textContent = this.capture.added.length;
+      S.touch("points");
     },
 
     exportAll() {

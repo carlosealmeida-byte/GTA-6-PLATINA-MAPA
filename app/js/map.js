@@ -63,57 +63,142 @@
       const ctx = this._ctx, dpr = this._dpr, z = map.getZoom();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size.x, size.y);
-      const pad = 20, screen = [];
-      const big = z >= 2, R = z >= 4 ? 11 : z >= 2 ? 9 : 5;
+      const pad = 30, screen = [];
+      // Tamanho do selo cresce com o zoom, mas continua legível de longe.
+      const S = z >= 5 ? 32 : z >= 3.5 ? 28 : z >= 2 ? 24 : 20;
+      const clusterOn = App.Store.state.options.cluster !== false && z < CLUSTER_MAX_ZOOM;
+      const marks = [], dots = [];
+      for (const it of this._items) {
+        const pt = map.latLngToContainerPoint([it.p.y, it.p.x]);
+        if (pt.x < -pad || pt.y < -pad || pt.x > size.x + pad || pt.y > size.y + pad) continue;
+        (it.p.c === "gtadb_landmark" ? dots : marks).push({ x: pt.x, y: pt.y, it });
+      }
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      // Marcos do gtadb primeiro (por baixo), depois o resto.
-      for (let pass = 0; pass < 2; pass++) {
-        for (const it of this._items) {
-          const small = it.p.c === "gtadb_landmark";
-          if ((pass === 0) !== small) continue;
-          const pt = map.latLngToContainerPoint([it.p.y, it.p.x]);
-          if (pt.x < -pad || pt.y < -pad || pt.x > size.x + pad || pt.y > size.y + pad) continue;
-          const r = small ? (z >= 4 ? 4 : z >= 2 ? 3 : 2) : R;
-          screen.push({ x: pt.x, y: pt.y, r: Math.max(r, 6), it });
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-          if (it.done) { ctx.fillStyle = "rgba(70,70,85,.75)"; }
-          else ctx.fillStyle = small ? (z >= 3 ? "rgba(225,230,240,.9)" : "rgba(225,230,240,.55)") : it.color;
-          ctx.fill();
-          if (!small || z >= 4) {
-            ctx.lineWidth = small ? 1 : 1.6;
-            ctx.strokeStyle = it.done ? "#999" : small ? "#4a556b" : "#fff";
-            ctx.stroke();
+
+      // 1) Marcos do gtadb: pontinhos; agrupados quando o mapa está afastado.
+      const dotGroups = clusterOn && z < 4 ? clusterize(dots, 26) : dots.map((d) => ({ x: d.x, y: d.y, items: [d] }));
+      for (const g of dotGroups) {
+        if (g.items.length === 1) {
+          const d = g.items[0], r = z >= 4 ? 4 : 3;
+          ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = d.it.done ? "#777" : "#eef1f6"; ctx.fill();
+          ctx.lineWidth = 1.2; ctx.strokeStyle = "#1b2030"; ctx.stroke();
+          screen.push({ x: d.x, y: d.y, r: 7, it: d.it });
+        } else {
+          // Grupo de marcos: discreto (sem número) para não competir com os selos das categorias.
+          const r = 3.5 + Math.min(4, Math.log2(g.items.length) * 0.8);
+          ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(238,241,246,.7)"; ctx.fill();
+          ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(27,32,48,.8)"; ctx.stroke();
+          screen.push({ x: g.x, y: g.y, r: r + 2, cluster: g.items.map((d) => d.it) });
+        }
+      }
+
+      // 2) Selos das categorias; pontos próximos viram um grupo que se separa ao aproximar.
+      const groups = clusterOn ? clusterize(marks, S * 0.95) : marks.map((m) => ({ x: m.x, y: m.y, items: [m] }));
+      groups.sort((a, b) => a.y - b.y);
+      const sel = this.selected;
+      for (const g of groups) {
+        if (g.items.length === 1) {
+          const m = g.items[0], it = m.it, isSel = sel && sel.id === it.p.id;
+          const state = it.done ? "done" : it.bad ? "bad" : "todo";
+          const img = App.Icons.image(it.p.c, it.group, state, isSel);
+          const s = isSel ? S * 1.35 : S;
+          ctx.globalAlpha = it.done ? 0.8 : 1;
+          if (img) {
+            ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
+            ctx.drawImage(img, m.x - s / 2, m.y - s / 2, s, s);
+            ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+          } else {
+            ctx.beginPath(); ctx.arc(m.x, m.y, s / 2.4, 0, Math.PI * 2); ctx.fillStyle = it.fill; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke();
           }
-          if (it.bad) {
-            ctx.beginPath(); ctx.setLineDash([3, 3]); ctx.lineWidth = 2; ctx.strokeStyle = "#ff6b6b";
-            ctx.arc(pt.x, pt.y, r + 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-          }
-          if (big && !small) {
-            ctx.font = (z >= 4 ? 12 : 10) + "px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
-            ctx.fillStyle = it.done ? "#ddd" : "#111";
-            ctx.fillText(it.done ? "✓" : it.icon, pt.x, pt.y + 0.5);
-          }
+          ctx.globalAlpha = 1;
+          screen.push({ x: m.x, y: m.y, r: s / 2, it });
+        } else {
+          drawCluster(ctx, g, S);
+          screen.push({ x: g.x, y: g.y, r: g.r + 2, cluster: g.items.map((m) => m.it) });
         }
       }
       if (this.highlight) {
         const pt = map.latLngToContainerPoint([this.highlight.y, this.highlight.x]);
         ctx.beginPath(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffb547";
-        ctx.arc(pt.x, pt.y, R + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.arc(pt.x, pt.y, S * 0.75, 0, Math.PI * 2); ctx.stroke();
       }
       this._screen = screen;
     },
-    /** Ponto mais próximo do clique (em pixels de tela). */
-    hit(containerPoint, maxPx) {
-      let best = null, bd = Infinity;
-      for (const s of this._screen) {
-        const d = (s.x - containerPoint.x) ** 2 + (s.y - containerPoint.y) ** 2;
-        const lim = (maxPx || s.r + 3) ** 2;
-        if (d <= lim && d < bd) { bd = d; best = s.it; }
+    /** O que está sob o clique: {it} (um ponto) ou {cluster: [...]}. Prioriza o desenhado por último. */
+    hit(containerPoint) {
+      for (let i = this._screen.length - 1; i >= 0; i--) {
+        const s = this._screen[i];
+        if ((s.x - containerPoint.x) ** 2 + (s.y - containerPoint.y) ** 2 <= (s.r + 3) ** 2) return s;
       }
-      return best;
+      return null;
     },
   });
+
+  const CLUSTER_MAX_ZOOM = 5.5;
+
+  /** Agrupamento guloso por distância em tela (grade espacial para vizinhos). */
+  function clusterize(pts, R) {
+    const cell = new Map(), key = (x, y) => Math.floor(x / R) + "," + Math.floor(y / R);
+    pts.forEach((p, i) => { const k = key(p.x, p.y); (cell.get(k) || cell.set(k, []).get(k)).push(i); });
+    const used = new Uint8Array(pts.length), out = [];
+    // Pendentes primeiro: o centro do grupo fica sobre o que ainda falta coletar.
+    const order = pts.map((_, i) => i).sort((a, b) => (pts[a].it.done ? 1 : 0) - (pts[b].it.done ? 1 : 0));
+    for (const i of order) {
+      if (used[i]) continue;
+      const p = pts[i], items = [p]; used[i] = 1;
+      const cx = Math.floor(p.x / R), cy = Math.floor(p.y / R);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const arr = cell.get(cx + dx + "," + (cy + dy));
+        if (!arr) continue;
+        for (const j of arr) {
+          if (used[j]) continue;
+          const q = pts[j];
+          if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 <= R * R) { used[j] = 1; items.push(q); }
+        }
+      }
+      let sx = 0, sy = 0; items.forEach((q) => { sx += q.x; sy += q.y; });
+      out.push({ x: sx / items.length, y: sy / items.length, items });
+    }
+    return out;
+  }
+
+  /** Grupo: selo redondo com a cor do grupo dominante, anel por grupos e contagem. */
+  function drawCluster(ctx, g, S) {
+    const n = g.items.length, byGroup = new Map();
+    let done = 0;
+    g.items.forEach((m) => { byGroup.set(m.it.group, (byGroup.get(m.it.group) || 0) + 1); if (m.it.done) done++; });
+    const r = Math.min(S * 0.95, S * 0.55 + Math.log2(n) * 2.6);
+    g.r = r;
+    const sorted = Array.from(byGroup.entries()).sort((a, b) => b[1] - a[1]);
+    const fill = App.Icons.GROUP_FILL[sorted[0][0]] || "#eee";
+    ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
+    ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = done === n ? "#8b8f99" : fill; ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    // Anel com a proporção de cada família de ícones.
+    if (sorted.length > 1) {
+      let a0 = -Math.PI / 2;
+      sorted.forEach(([gid, c]) => {
+        const a1 = a0 + (c / n) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(g.x, g.y, r - 3, a0, a1);
+        ctx.lineWidth = 5; ctx.strokeStyle = App.Icons.GROUP_FILL[gid] || "#ccc"; ctx.stroke();
+        a0 = a1;
+      });
+    }
+    ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2);
+    ctx.lineWidth = 3; ctx.strokeStyle = "#111"; ctx.stroke();
+    ctx.font = `900 ${r > 16 ? 13 : 11}px "Arial Black",Arial,sans-serif`;
+    ctx.fillStyle = "#111";
+    ctx.fillText(n > 999 ? "999+" : String(n), g.x, g.y + 1);
+    if (done && done < n) {
+      // Mini indicador do quanto já foi concluído no grupo.
+      ctx.beginPath(); ctx.arc(g.x, g.y, r + 3.5, -Math.PI / 2, -Math.PI / 2 + (done / n) * Math.PI * 2);
+      ctx.lineWidth = 3; ctx.strokeStyle = "#2ecc71"; ctx.stroke();
+    }
+  }
 
   const MapView = {
     map: null,
@@ -148,9 +233,13 @@
       tip.style.display = "none";
       map.on("mousemove", (e) => {
         coords.textContent = `X ${e.latlng.lng.toFixed(0)}  ·  Y ${e.latlng.lat.toFixed(0)}  ·  ${App.Model.areaOf(e.latlng.lng, e.latlng.lat)}`;
-        const it = this.layer.hit(e.containerPoint);
-        map.getContainer().style.cursor = it ? "pointer" : "";
-        if (it) {
+        const h = this.layer.hit(e.containerPoint), it = h && h.it;
+        map.getContainer().style.cursor = h ? "pointer" : "";
+        if (h && h.cluster) {
+          tip.textContent = `${h.cluster.length} locais — clique para aproximar`;
+          tip.style.display = "block";
+          L.DomUtil.setPosition(tip, map.containerPointToLayerPoint([h.x, h.y]).add([-tip.offsetWidth / 2, -h.r - 26]));
+        } else if (it) {
           tip.textContent = it.p.n;
           tip.style.display = "block";
           L.DomUtil.setPosition(tip, map.latLngToLayerPoint([it.p.y, it.p.x]).add([-tip.offsetWidth / 2, -24]));
@@ -158,9 +247,17 @@
       });
       map.on("mouseout", () => (tip.style.display = "none"));
       map.on("click", (e) => {
-        const it = this.layer.hit(e.containerPoint);
-        App.events.mapClick(e, it ? it.p : null);
+        const h = this.layer.hit(e.containerPoint);
+        if (h && h.cluster && !App.Route.consumePick(e.latlng)) {
+          const b = L.latLngBounds(h.cluster.map((it) => [it.p.y, it.p.x]));
+          if (b.getNorthEast().distanceTo(b.getSouthWest()) < 30) map.setView(b.getCenter(), Math.min(map.getMaxZoom(), map.getZoom() + 2));
+          else map.fitBounds(b.pad(0.35), { maxZoom: Math.max(map.getZoom() + 1, CLUSTER_MAX_ZOOM) });
+          return;
+        }
+        App.events.mapClick(e, h && h.it ? h.it.p : null);
       });
+      map.on("popupclose", () => { this.layer.selected = null; this.layer._redraw(); });
+      App.Icons.setOnLoad(U.debounce(() => this.layer._redraw(), 30));
       map.on("contextmenu", (e) => App.events.mapContext(e));
       this.map = map;
     },
@@ -171,7 +268,7 @@
       for (const p of M.points) {
         if (!M.pointVisible(p, cats)) continue;
         const c = M.cats[p.c];
-        items.push({ p, color: c.color, icon: c.icon || "•", done: S.isDone(p.id), bad: M.isBad(p) });
+        items.push({ p, group: c.group, fill: App.Icons.GROUP_FILL[c.group] || c.color, done: S.isDone(p.id), bad: M.isBad(p) });
       }
       this.layer.setItems(items);
       return items.length;

@@ -27,6 +27,8 @@
       bindOpt("opt-hide-done", "hideDone");
       bindOpt("opt-hide-empty", "hideEmpty");
       bindOpt("opt-hide-dubious", "hideDubious");
+      if (S.state.options.cluster === undefined) S.state.options.cluster = true;
+      bindOpt("opt-cluster", "cluster");
       $("#btn-all-on").addEventListener("click", () => this.setCustom(Object.keys(App.Model.cats)));
       $("#btn-all-off").addEventListener("click", () => this.setCustom([]));
       $("#btn-expand").addEventListener("click", () => {
@@ -131,7 +133,7 @@
           const missing = c.expectedMax && s.registered < c.expectedMax ? `<span class="badge warn" title="Pontos com coordenadas ainda não cadastrados nesta ferramenta">${s.registered}/${c.expectedMax} cadastrados</span>` : "";
           html.push(`<label class="cat ${s.registered ? "" : "empty"}" title="${esc(c.note || "")}">
             <input type="checkbox" data-cat="${c.id}" ${vis.has(c.id) ? "checked" : ""}>
-            <span class="ico" style="background:${g.color}">${esc(c.icon || "•")}</span>
+            <span class="ico">${App.Icons.html(c.id, g.id, 22)}</span>
             <span class="label">${esc(c.name)}</span>
             <span class="meta">${s.done}/${s.registered}${exp}</span>
             <span class="badges">${this.relevanceBadges(c.id)}${cntWarn}${missing}</span>
@@ -234,9 +236,17 @@
     renderLegend() {
       const M = App.Model, vis = M.visibleCategories(), rows = [];
       const shown = M.groups.filter((g) => g.categories.some((c) => vis.has(c.id) && M.byCat[c.id].length));
-      shown.forEach((g) => rows.push(`<div class="legend-row"><span class="sw" style="background:${g.color}"></span>${esc(g.name)}</div>`));
-      rows.push('<div class="legend-row"><span class="sw" style="background:#464655;color:#ddd">✓</span>Concluído</div>');
-      rows.push('<div class="legend-row"><span class="sw" style="border:2px dashed #ff6b6b"></span>Duvidoso / duplicata</div>');
+      shown.forEach((g) => {
+        const c = g.categories.find((x) => vis.has(x.id) && M.byCat[x.id].length);
+        rows.push(`<div class="legend-row">${App.Icons.html(c.id, g.id, 20)}${esc(g.name)}</div>`);
+      });
+      const any = shown[0] ? shown[0].categories.find((x) => M.byCat[x.id].length) : null;
+      if (any) {
+        rows.push(`<div class="legend-row">${App.Icons.html(any.id, any.group, 20, "done")}Concluído</div>`);
+        rows.push(`<div class="legend-row">${App.Icons.html(any.id, any.group, 20, "bad")}Duvidoso / duplicata</div>`);
+      }
+      rows.push('<div class="legend-row"><span class="cl-demo">12</span>Grupo de pontos (clique para aproximar)</div>');
+      rows.push('<div class="legend-note">Formas: ● colecionável · ■ atividade/serviço · ◆ roubo · ⬣ gangue</div>');
       $("#legend-body").innerHTML = rows.join("");
     },
 
@@ -248,9 +258,9 @@
         if (!results.length) { box.hidden = !input.value.trim(); box.innerHTML = input.value.trim().length >= 2 ? '<div class="res">Nada encontrado.</div>' : ""; return; }
         box.hidden = false;
         box.innerHTML = results.map((r, i) => {
-          if (r.type === "cat") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><span class="badge">categoria</span><div>${esc(r.cat.name)}<small>${esc(r.cat.groupName)} · ${App.Model.byCat[r.cat.id].length} pontos</small></div></div>`;
+          if (r.type === "cat") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}">${App.Icons.html(r.cat.id, r.cat.group, 24)}<div>${esc(r.cat.name)} <span class="badge">categoria</span><small>${esc(r.cat.groupName)} · ${App.Model.byCat[r.cat.id].length} pontos</small></div></div>`;
           const c = App.Model.cats[r.p.c];
-          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><span class="ico" style="background:${c.color};width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px">${esc(c.icon)}</span><div>${esc(r.p.n)}${App.Store.isDone(r.p.id) ? " ✓" : ""}<small>${esc(c.name)}</small></div></div>`;
+          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}">${App.Icons.html(c.id, c.group, 24, App.Store.isDone(r.p.id) ? "done" : "todo")}<div>${esc(r.p.n)}${App.Store.isDone(r.p.id) ? " ✓" : ""}<small>${esc(c.name)}</small></div></div>`;
         }).join("");
         $$(".res[data-i]", box).forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); choose(+el.dataset.i); }));
       };
@@ -293,7 +303,7 @@
       const inRoute = App.Route.indexOf(p.id);
       return `<div class="pp">
         <h4>${esc(p.n)}</h4>
-        <div class="cat-line">${esc(c.icon)} ${esc(c.name)} · ${esc(c.groupName)}</div>
+        <div class="cat-line">${App.Icons.html(p.c, c.group, 26, done ? "done" : "todo")} <span>${esc(c.name)} · ${esc(c.groupName)}</span></div>
         <div>${this.relevanceBadges(p.c)} <span class="badge ${st.cls}">${esc(st.label)}</span>${inRoute >= 0 ? ` <span class="badge">rota nº ${inRoute + 1}</span>` : ""}</div>
         ${p.d ? `<div class="desc">${esc(p.d)}</div>` : ""}
         ${p.note ? `<div class="meta">⚠ ${esc(p.note)}</div>` : ""}

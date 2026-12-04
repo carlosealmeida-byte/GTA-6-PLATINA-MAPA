@@ -45,6 +45,7 @@
         <label class="switch"><input type="checkbox" id="opt-hide-done"> Ocultar concluídos</label>
         <label class="switch"><input type="checkbox" id="opt-hide-empty" checked> Ocultar categorias sem pontos</label>
         <label class="switch"><input type="checkbox" id="opt-hide-dubious"> Ocultar duvidosos/duplicados</label>
+        <label class="switch"><input type="checkbox" id="opt-cluster" checked> Agrupar ícones próximos</label>
       </div>
       <div class="filter-actions">
         <button class="small" id="btn-all-on">Mostrar todas</button>
@@ -117,7 +118,9 @@
       </div>
       <h3>Adicionar pontos</h3>
       <p class="muted">Ative o modo de edição e clique no mapa para cadastrar um ponto (com categoria, fonte e status de verificação). Também é possível importar JSON, CSV (<code>categoria,nome,x,y,fonte,status</code>), GeoJSON ou coleções exportadas do <i>markers.gtadb.org</i>.</p>
-      <label class="switch"><input type="checkbox" id="opt-edit"> Modo de edição (clique no mapa adiciona ponto)</label>
+      <label class="switch"><input type="checkbox" id="opt-edit"> Modo de edição (clique no mapa abre o formulário)</label>
+      <button id="btn-capture" class="primary">Captura rápida: 1 clique = 1 ponto</button>
+      <p class="muted">Na captura rápida você escolhe a categoria uma vez; cada clique no mapa cadastra um ponto na hora (nome numerado automaticamente, duplicatas a menos de 8 m são ignoradas). Atalhos: <code>Ctrl+Z</code> desfaz, <code>Esc</code> encerra.</p>
       <div id="packs"></div>
       <h3>Qualidade dos dados</h3>
       <div id="data-quality"></div>
@@ -140,6 +143,17 @@
     <div id="legend" class="legend">
       <div class="legend-title">Legenda <button class="icon-btn tiny" id="btn-legend">–</button></div>
       <div class="legend-body" id="legend-body"></div>
+    </div>
+    <div id="capture-bar" class="capture-bar" hidden>
+      <b>Captura rápida</b>
+      <select id="cap-cat" title="Categoria dos pontos"></select>
+      <select id="cap-status" title="Status de verificação">
+        <option value="verificado">Verificado por mim</option>
+        <option value="nao_confirmado">Não confirmado</option>
+      </select>
+      <span><span class="cnt" id="cap-count">0</span> adicionados</span>
+      <button class="small" id="cap-undo" title="Ctrl+Z">Desfazer</button>
+      <button class="small primary" id="cap-stop">Concluir</button>
     </div>
     <div id="pick-banner" class="pick-banner" hidden>Clique no mapa para definir o ponto de partida · <button id="btn-pick-cancel" class="small">Cancelar</button></div>
     <div id="toast" class="toast" hidden></div>
@@ -178,6 +192,7 @@
 <script src="js/util.js"></script>
 <script src="js/store.js"></script>
 <script src="js/model.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/route-solver.js"></script>
 <script src="js/map.js"></script>
 <script src="js/ui.js"></script>
