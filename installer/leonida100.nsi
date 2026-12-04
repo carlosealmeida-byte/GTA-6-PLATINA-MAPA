@@ -27,6 +27,22 @@ SetCompressor /SOLID lzma
 BrandingText "${APPNAME} ${VERSION}"
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "..\branding\leonida100.ico"
+!define MUI_UNICON "..\branding\leonida100.ico"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!ifdef PESSOAL
+  !define MUI_WELCOMEFINISHPAGE_BITMAP "..\branding\sidebar-pessoal.bmp"
+  !define MUI_UNWELCOMEFINISHPAGE_BITMAP "..\branding\sidebar-pessoal.bmp"
+  !define MUI_HEADERIMAGE_BITMAP "..\branding\header-pessoal.bmp"
+!else
+  !define MUI_WELCOMEFINISHPAGE_BITMAP "..\branding\sidebar.bmp"
+  !define MUI_UNWELCOMEFINISHPAGE_BITMAP "..\branding\sidebar.bmp"
+  !define MUI_HEADERIMAGE_BITMAP "..\branding\header.bmp"
+!endif
+!define MUI_WELCOMEPAGE_TITLE "Bem-vindo ao ${APPNAME}"
+!define MUI_FINISHPAGE_TITLE "Tudo pronto!"
+!define MUI_FINISHPAGE_TEXT "O ${APPNAME} foi instalado. Abra pelo atalho na área de trabalho e deixe a janela do programa aberta enquanto usa o mapa: é ela que salva o seu progresso."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Leonida100.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir o mapa agora"
 !define MUI_WELCOMEPAGE_TEXT "Mapa offline de Leonida (GTA VI) com filtros de 100% e Platina, progresso salvo automaticamente e rotas otimizadas.$\r$\n$\r$\nSe você já tem o programa instalado, seu progresso será mantido."
@@ -34,6 +50,7 @@ BrandingText "${APPNAME} ${VERSION}"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_WELCOME
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"

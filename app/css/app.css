@@ -31,7 +31,7 @@ code { background: var(--panel-2); padding: 0 4px; border-radius: 4px; }
 .brand h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
 .brand .sub { margin: 0; color: var(--muted); font-size: 12px; }
 .brand .icon-btn { margin-left: auto; }
-.logo {
+.logo { display:block; padding:0;
   width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 800;
   background: var(--grad); color: #1a0f1f; font-size: 17px; font-style: italic;
 }
