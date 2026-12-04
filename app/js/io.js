@@ -27,6 +27,64 @@
       sel.innerHTML = App.Model.groups.map((g) => `<optgroup label="${esc(g.name)}">${g.categories.filter((c) => c.id !== "gtadb_landmark").map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
       this.loadPacks();
       this.initCapture();
+      this.initIcons();
+    },
+
+    /* ---------- pacote de ícones local ---------- */
+    PACK_KEY: "leonida100.iconpack.v1",
+    async loadIconPack() {
+      const st = App.Store.state;
+      if (st.options.iconStyle === "own") return this.renderIconStatus();
+      // 1) pasta icones/ servida pelo launcher (versão pessoal)
+      if (/^https?:$/.test(location.protocol)) {
+        try {
+          const r = await fetch("icones/manifest.json", { cache: "no-store" });
+          if (r.ok) { await App.Icons.usePack(await r.json(), "icones/atlas.png"); this._packFrom = "pasta icones/"; return this.renderIconStatus(); }
+        } catch (e) { /* sem pasta */ }
+      }
+      // 2) pacote carregado antes neste navegador
+      try {
+        const saved = JSON.parse(localStorage.getItem(this.PACK_KEY) || "null");
+        if (saved) { await App.Icons.usePack(saved.manifest, saved.atlas); this._packFrom = "salvo neste navegador"; }
+      } catch (e) { console.warn("pacote de ícones salvo inválido", e); }
+      this.renderIconStatus();
+    },
+    renderIconStatus() {
+      const pk = App.Icons.pack, el = $("#icon-status");
+      if (!el) return;
+      if (pk) {
+        const cov = App.Icons.coverage();
+        el.innerHTML = `Usando <b>ícones do GTA</b> (pacote local v${esc(pk.version)}, ${esc(this._packFrom || "")}): ${cov.covered} de ${cov.total} categorias; as demais usam os selos próprios.`;
+      } else if (App.Store.state.options.iconStyle === "own") {
+        el.innerHTML = "Usando os <b>selos próprios</b> do Leonida 100% (você escolheu).";
+      } else {
+        el.innerHTML = "Usando os <b>selos próprios</b>. Para usar os ícones do GTA no seu computador, carregue um pacote local (<code>atlas.png</code> + <code>manifest.json</code>) — ele fica só neste PC.";
+      }
+      $("#btn-icons-toggle").textContent = pk ? "Usar selos próprios" : "Usar ícones do GTA";
+    },
+    initIcons() {
+      $("#btn-icons-load").addEventListener("click", () => $("#file-icons").click());
+      $("#file-icons").addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files); e.target.value = "";
+        try {
+          const mf = files.find((f) => /\.json$/i.test(f.name)), at = files.find((f) => /\.png$/i.test(f.name));
+          if (!mf || !at) throw new Error("selecione os dois arquivos juntos: atlas.png e manifest.json");
+          const manifest = JSON.parse(await mf.text());
+          const atlas = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(at); });
+          await App.Icons.usePack(manifest, atlas);
+          this._packFrom = "carregado por você";
+          try { localStorage.setItem(this.PACK_KEY, JSON.stringify({ manifest, atlas })); } catch (err) { U.toast("Pacote ativo, mas não coube no armazenamento do navegador."); }
+          App.Store.state.options.iconStyle = "gta"; App.Store.touch("filters");
+          this.renderIconStatus();
+        } catch (err) { alert("Pacote de ícones: " + err.message); }
+      });
+      $("#btn-icons-toggle").addEventListener("click", async () => {
+        const st = App.Store.state;
+        if (App.Icons.pack) { st.options.iconStyle = "own"; App.Icons.clearPack(); }
+        else { st.options.iconStyle = "gta"; await this.loadIconPack(); if (!App.Icons.pack) U.toast("Nenhum pacote de ícones encontrado. Use “Carregar pacote”."); }
+        App.Store.touch("filters"); this.renderIconStatus();
+      });
+      $("#btn-icons-forget").addEventListener("click", () => { try { localStorage.removeItem(this.PACK_KEY); } catch (e) {} U.toast("Pacote salvo removido deste navegador."); });
     },
 
     /* ---------- captura rápida ---------- */

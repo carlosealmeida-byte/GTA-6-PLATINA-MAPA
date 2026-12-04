@@ -6,3 +6,6 @@ backups/
 pacotes/*
 !pacotes/LEIA-ME.txt
 !pacotes/modelo.csv
+# versão pessoal (ícones do GTA baixados localmente) — nunca versionar
+build/
+icones/

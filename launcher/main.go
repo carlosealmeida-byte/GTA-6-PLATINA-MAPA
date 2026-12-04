@@ -19,12 +19,19 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
+// Ajustáveis na compilação (-ldflags "-X main.portaPadrao=47319 -X main.edicao=..."),
+// usados pela versão pessoal para não conflitar com a versão normal.
+var (
+	portaPadrao = "47318" // fixa: o navegador guarda o progresso por origem (host:porta)
+	edicao      = ""
+)
+
 const (
-	defaultPort  = 47318 // fixo: o navegador guarda o progresso por origem (host:porta)
 	maxStateSize = 32 << 20
 	stateFile    = "progresso.json"
 	packsDir     = "pacotes"
@@ -34,7 +41,11 @@ const (
 var baseDir string
 
 func main() {
-	port := flag.Int("porta", defaultPort, "porta local")
+	defPort, _ := strconv.Atoi(portaPadrao)
+	if defPort == 0 {
+		defPort = 47318
+	}
+	port := flag.Int("porta", defPort, "porta local")
 	noBrowser := flag.Bool("sem-navegador", false, "não abrir o navegador automaticamente")
 	flag.Parse()
 
@@ -62,15 +73,20 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { w.Header().Set("X-Leonida", "1"); fmt.Fprint(w, "leonida100") })
+	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Leonida", "1")
+		fmt.Fprint(w, "leonida100")
+	})
 	mux.HandleFunc("/api/state", handleState)
 	mux.HandleFunc("/api/packs", handlePacks)
+	// Pacote local de ícones (opcional): <pasta do programa>/icones/manifest.json + atlas.png
+	mux.Handle("/icones/", http.StripPrefix("/icones/", noDirListing(http.FileServer(http.Dir(filepath.Join(baseDir, "icones"))))))
 	mux.Handle("/pacotes/", http.StripPrefix("/pacotes/", noDirListing(http.FileServer(http.Dir(filepath.Join(baseDir, packsDir))))))
 	mux.Handle("/", cacheHeaders(noDirListing(http.FileServer(http.Dir(filepath.Join(baseDir, "app"))))))
 
 	srv := &http.Server{Handler: guard(mux, *port), ReadHeaderTimeout: 10 * time.Second}
 	fmt.Println("==============================================")
-	fmt.Println("  Leonida 100% — Mapa de Platina do GTA VI")
+	fmt.Println("  Leonida 100% — Mapa de Platina do GTA VI" + edicao)
 	fmt.Println("==============================================")
 	fmt.Println("Endereço:  ", url)
 	fmt.Println("Progresso: ", filepath.Join(baseDir, stateFile))

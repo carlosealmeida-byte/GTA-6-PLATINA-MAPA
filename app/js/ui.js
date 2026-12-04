@@ -242,8 +242,8 @@
       });
       const any = shown[0] ? shown[0].categories.find((x) => M.byCat[x.id].length) : null;
       if (any) {
-        rows.push(`<div class="legend-row">${App.Icons.html(any.id, any.group, 20, "done")}Concluído</div>`);
-        rows.push(`<div class="legend-row">${App.Icons.html(any.id, any.group, 20, "bad")}Duvidoso / duplicata</div>`);
+        rows.push(`<div class="legend-row">${App.Icons.html("user_marker", "services", 20, "done", true)}Concluído (cinza + ✓)</div>`);
+        rows.push(`<div class="legend-row">${App.Icons.html("user_marker", "services", 20, "bad", true)}Duvidoso / duplicata (“?”)</div>`);
       }
       rows.push('<div class="legend-row"><span class="cl-demo">12</span>Grupo de pontos (clique para aproximar)</div>');
       rows.push('<div class="legend-note">Formas: ● colecionável · ■ atividade/serviço · ◆ roubo · ⬣ gangue</div>');

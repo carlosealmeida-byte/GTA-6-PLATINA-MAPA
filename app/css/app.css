@@ -219,3 +219,4 @@ dialog h3 { margin-top: 0; }
 #app.capturing #map { cursor: copy; }
 
 [hidden] { display: none !important; }
+.mk-pack { display: inline-block; border-radius: 4px; }

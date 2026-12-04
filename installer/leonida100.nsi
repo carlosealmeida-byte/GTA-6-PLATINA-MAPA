@@ -4,12 +4,22 @@
 Unicode true
 !include "MUI2.nsh"
 
-!define APPNAME "Leonida 100%"
-!define APPID "Leonida100"
-!define VERSION "1.1.0"
+!define VERSION "1.2.0"
+!ifdef PESSOAL
+  ; Versão pessoal (makensis -DPESSOAL): ícones do GTA embutidos, instalação e porta separadas.
+  ; Gerada por tools/build_personal.sh; NÃO é publicada no repositório.
+  !define APPNAME "Leonida 100% (ícones GTA)"
+  !define APPID "Leonida100-Pessoal"
+  !define EXESRC "..\build\pessoal\Leonida100.exe"
+  OutFile "..\build\pessoal\Leonida100-Pessoal-Instalador.exe"
+!else
+  !define APPNAME "Leonida 100%"
+  !define APPID "Leonida100"
+  !define EXESRC "..\Leonida100.exe"
+  OutFile "..\dist\Leonida100-Instalador.exe"
+!endif
 
 Name "${APPNAME}"
-OutFile "..\dist\Leonida100-Instalador.exe"
 InstallDir "$LOCALAPPDATA\${APPID}"
 InstallDirRegKey HKCU "Software\${APPID}" "InstallDir"
 RequestExecutionLevel user
@@ -33,11 +43,17 @@ Section "Programa" SecMain
   SetOutPath "$INSTDIR"
   ; Atualização: troca só os arquivos do programa; progresso.json/backups/pacotes ficam intactos.
   RMDir /r "$INSTDIR\app"
-  File "..\Leonida100.exe"
+  File "${EXESRC}"
   File "..\README.md"
   File "..\LICENSE"
   File "..\Abrir Leonida 100%.bat"
   File /r "..\app"
+!ifdef PESSOAL
+  RMDir /r "$INSTDIR\icones"
+  SetOutPath "$INSTDIR\icones"
+  File "..\build\pessoal\icones\manifest.json"
+  File "..\build\pessoal\icones\atlas.png"
+!endif
   SetOutPath "$INSTDIR\docs"
   File "..\docs\ANALISE-FONTES.md"
   File "..\docs\RELATORIO-VALIDACAO.md"
@@ -73,6 +89,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Abrir Leonida 100%.bat"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\docs"
+  RMDir /r "$INSTDIR\icones"
   Delete "$SMPROGRAMS\${APPNAME}\*.lnk"
   RMDir "$SMPROGRAMS\${APPNAME}"
   Delete "$DESKTOP\${APPNAME}.lnk"

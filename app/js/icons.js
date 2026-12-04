@@ -187,17 +187,92 @@
   const cache = new Map();
   let onLoad = null;
 
+  /* ---------- pacote de ícones local (opcional) ----------
+     Um "pacote" = manifest.json + atlas.png no formato do icon-set do MapGenie (ícones do GTA VI).
+     NÃO acompanha o projeto: fica só no computador do usuário (pasta icones/ ao lado do programa,
+     ou carregado na aba Dados). Sem pacote, usamos os selos próprios acima. */
+  let pack = null; // {manifest, img, url, version}
+
+  function spriteFor(catId) {
+    if (!pack) return null;
+    const c = App.Model && App.Model.cats[catId];
+    if (!c) return null;
+    const m = pack.manifest;
+    let glyphKey = null, markerKey = null;
+    if (c.mg && m.categories && m.categories[c.mg]) { glyphKey = m.categories[c.mg].glyph; markerKey = m.categories[c.mg].marker; }
+    else if (c.mgIcon && m.icons && m.icons[c.mgIcon]) {
+      glyphKey = m.icons[c.mgIcon];
+      markerKey = Object.keys(m.markers || {}).find((k) => k.startsWith("m." + c.mgIcon + ".")) || null;
+    }
+    const glyph = glyphKey && m.glyphs && m.glyphs[glyphKey];
+    const marker = markerKey && m.markers && m.markers[markerKey];
+    if (!glyph && !marker) return null;
+    return { glyph: glyph || marker, marker: marker || glyph };
+  }
+
+  /** Selo do pacote desenhado num canvas, com os mesmos estados visuais. */
+  function packCanvas(sp, state, selected) {
+    const r = sp.glyph, size = 80, cv = document.createElement("canvas");
+    cv.width = size; cv.height = size;
+    const ctx = cv.getContext("2d"), inset = 3;
+    if (state === "done") ctx.filter = "grayscale(1) brightness(.85) opacity(.85)";
+    ctx.drawImage(pack.img, r.x, r.y, r.w, r.h, inset, inset, size - 2 * inset, size - 2 * inset);
+    ctx.filter = "none";
+    if (selected) { ctx.beginPath(); ctx.arc(40, 40, 37, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = "#ffb547"; ctx.stroke(); }
+    const corner = (cx, cy, fill, draw) => {
+      ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = 3.5; ctx.strokeStyle = "#111"; ctx.stroke(); draw();
+    };
+    if (state === "done") corner(64, 64, "#2ecc71", () => {
+      ctx.beginPath(); ctx.moveTo(57.5, 64); ctx.lineTo(62, 68.5); ctx.lineTo(70.5, 59.5);
+      ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.lineCap = "round"; ctx.stroke();
+    });
+    if (state === "bad") corner(64, 16, "#ff9f1c", () => {
+      ctx.fillStyle = "#111"; ctx.font = "900 18px Arial Black,Arial,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", 64, 17);
+    });
+    return cv;
+  }
+
   const Icons = {
     G, CAT_GLYPH, GROUP_FILL, GROUP_SHAPE,
     setOnLoad(fn) { onLoad = fn; },
+    get pack() { return pack; },
+    /** Ativa um pacote: manifest (objeto) + url da imagem (arquivo local ou data:). */
+    usePack(manifest, url) {
+      return new Promise((resolve, reject) => {
+        if (!manifest || !manifest.glyphs || !manifest.categories) return reject(new Error("manifest.json inválido"));
+        const img = new Image();
+        img.onload = () => { pack = { manifest, img, url, version: manifest.version }; cache.clear(); onLoad && onLoad(); resolve(pack); };
+        img.onerror = () => reject(new Error("não foi possível abrir atlas.png"));
+        img.src = url;
+      });
+    },
+    clearPack() { pack = null; cache.clear(); onLoad && onLoad(); },
+    coverage() {
+      if (!pack || !App.Model) return { covered: 0, total: 0 };
+      const ids = Object.keys(App.Model.cats).filter((id) => id !== "gtadb_landmark" && id !== "user_marker");
+      return { covered: ids.filter((id) => spriteFor(id)).length, total: ids.length };
+    },
     svg(catId, groupId, state, selected) { return badgeSVG(catId, groupId, state || "todo", selected); },
     /** HTML pequeno para listas/legenda. */
-    html(catId, groupId, size, state) {
-      const s = size || 22;
+    html(catId, groupId, size, state, ownOnly) {
+      const s = size || 22, sp = ownOnly ? null : spriteFor(catId);
+      if (sp) {
+        const g = sp.glyph, k = s / g.w, W = pack.manifest.atlas.width, H = pack.manifest.atlas.height;
+        const f = state === "done" ? "filter:grayscale(1) opacity(.7);" : "";
+        return `<span class="mk mk-pack ${state === "done" ? "is-done" : ""}" style="width:${s}px;height:${s}px;background:url('${pack.url}') ${-g.x * k}px ${-g.y * k}px / ${W * k}px ${H * k}px no-repeat;${f}"></span>`;
+      }
       return `<span class="mk" style="width:${s}px;height:${s}px">${badgeSVG(catId, groupId, state || "todo").replace('width="40" height="40"', `width="${s}" height="${s}"`)}</span>`;
     },
     /** Imagem (para o canvas) — carregada uma vez por combinação. */
     image(catId, groupId, state, selected) {
+      const sp = spriteFor(catId);
+      if (sp) {
+        const pk = "pack|" + catId + "|" + state + "|" + (selected ? 1 : 0);
+        let cv = cache.get(pk);
+        if (!cv) { cv = packCanvas(sp, state, selected); cv.isPack = true; cache.set(pk, cv); }
+        return cv;
+      }
       const key = catId + "|" + state + "|" + (selected ? 1 : 0);
       let img = cache.get(key);
       if (!img) {

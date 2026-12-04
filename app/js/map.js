@@ -103,7 +103,7 @@
           const m = g.items[0], it = m.it, isSel = sel && sel.id === it.p.id;
           const state = it.done ? "done" : it.bad ? "bad" : "todo";
           const img = App.Icons.image(it.p.c, it.group, state, isSel);
-          const s = isSel ? S * 1.35 : S;
+          const s = (isSel ? S * 1.35 : S) * (img && img.isPack ? 1.25 : 1);
           ctx.globalAlpha = it.done ? 0.8 : 1;
           if (img) {
             ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
