@@ -17,7 +17,9 @@
       // abas
       $$(".tab").forEach((b) => b.addEventListener("click", () => this.showTab(b.dataset.tab)));
       // modos
-      $$("#modes button").forEach((b) => b.addEventListener("click", () => this.setMode(b.dataset.mode)));
+      $$("[data-mode]").forEach((b) => b.addEventListener("click", () => { this.setMode(b.dataset.mode); $("#myfilters").hidden = true; }));
+      $("#btn-myfilters").addEventListener("click", (e) => { e.stopPropagation(); $("#myfilters").hidden = !$("#myfilters").hidden; });
+      document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) $("#myfilters").hidden = true; });
       const S = App.Store;
       const bindOpt = (id, key) => {
         const el = document.getElementById(id);
@@ -29,13 +31,10 @@
       bindOpt("opt-hide-dubious", "hideDubious");
       if (S.state.options.cluster === undefined) S.state.options.cluster = true;
       bindOpt("opt-cluster", "cluster");
+      bindOpt("opt-plat-extras", "platExtras");
       $("#btn-all-on").addEventListener("click", () => this.setCustom(Object.keys(App.Model.cats)));
       $("#btn-all-off").addEventListener("click", () => this.setCustom([]));
-      $("#btn-expand").addEventListener("click", () => {
-        const all = App.Model.groups.every((g) => this.openGroups.has(g.id));
-        App.Model.groups.forEach((g) => (all ? this.openGroups.delete(g.id) : this.openGroups.add(g.id)));
-        this.renderTree();
-      });
+
       $$("#progress-scope button").forEach((b) => b.addEventListener("click", () => {
         $$("#progress-scope button").forEach((x) => x.classList.toggle("active", x === b));
         this.progressScope = b.dataset.scope;
@@ -81,14 +80,10 @@
     /* ---------- render geral ---------- */
     renderAll() {
       const st = App.Store.state;
-      $$("#modes button").forEach((b) => b.classList.toggle("active", b.dataset.mode === st.mode));
-      let hint = MODE_HINT[st.mode];
-      if (st.mode === "platinum") {
-        hint += ` <label class="switch" style="margin-top:6px"><input type="checkbox" id="opt-plat-extras" ${st.options.platExtras ? "checked" : ""}> Só o que vai além do 100%</label>`;
-      }
-      $("#mode-hint").innerHTML = hint;
-      const pe = document.getElementById("opt-plat-extras");
-      if (pe) pe.addEventListener("change", () => { st.options.platExtras = pe.checked; App.Store.touch("filters"); });
+      $$("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === st.mode));
+      const hint = { platinum: "Modo Platina" + (st.options.platExtras ? " · só o que vai além do 100%" : " (inclui o 100%)"), custom: "Filtro personalizado" }[st.mode];
+      $("#mode-hint").textContent = hint || "";
+      $("#mode-hint").hidden = !hint;
       this.renderTree();
       this.renderOverall();
       this.renderProgress();
@@ -106,55 +101,90 @@
       return out.join("");
     },
 
+    /** Painel de categorias no estilo dos mapas de fã do GTA: trilho de atalhos por grupo,
+        títulos condensados com "olho", linhas com contador e lista expansível dos itens. */
     renderTree() {
       const M = App.Model, S = App.Store, vis = M.visibleCategories();
       const hideEmpty = S.state.options.hideEmpty && S.state.mode !== "custom";
-      const html = [];
+      this.openCats = this.openCats || new Set();
+      const eye = (on) => on
+        ? '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5zm0 11.5a4.5 4.5 0 110-9 4.5 4.5 0 010 9zm0-2.3a2.2 2.2 0 100-4.4 2.2 2.2 0 000 4.4z"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M2.3 3.7l1.4-1.4 18 18-1.4 1.4-3.4-3.4A11.6 11.6 0 0112 19C6.5 19 2.7 14.6 1.5 12c.7-1.5 2.1-3.4 4.1-4.9zM12 5c5.5 0 9.3 4.4 10.5 7-.6 1.3-1.6 2.8-3 4.1l-3.3-3.3A4.5 4.5 0 0011.2 7.5L8.8 5.1A11 11 0 0112 5z"/></svg>';
+      const rail = [], html = [];
       M.groups.forEach((g) => {
-        const cats = g.categories.filter((c) => !(hideEmpty && !M.byCat[c.id].length && !vis.has(c.id) ));
-        const shown = g.categories.filter((c) => vis.has(c.id));
-        if (!cats.length && !shown.length) return;
+        const cats = g.categories.filter((c) => !(hideEmpty && !M.byCat[c.id].length && !vis.has(c.id)));
+        if (!cats.length) return;
         let reg = 0, done = 0;
-        g.categories.forEach((c) => { const s = M.catStats(c.id); reg += s.registered; done += s.done; });
-        const allOn = shown.length === g.categories.length, someOn = shown.length > 0;
-        html.push(`<div class="group ${this.openGroups.has(g.id) ? "" : "closed"}" data-g="${g.id}">
-          <div class="group-head">
-            <input type="checkbox" data-gcheck="${g.id}" ${allOn ? "checked" : ""} ${!allOn && someOn ? 'data-indet="1"' : ""}>
-            <span class="dot" style="background:${g.color}"></span>
-            <span class="name">${esc(g.name)}</span>
+        cats.forEach((c) => { const s = M.catStats(c.id); reg += s.registered; done += s.done; });
+        const anyOn = cats.some((c) => vis.has(c.id));
+        const rep = cats.find((c) => M.byCat[c.id].length) || cats[0];
+        rail.push(`<button class="rail-btn ${anyOn ? "" : "off"}" data-rail="${g.id}" title="${esc(g.name)}">${App.Icons.html(rep.id, g.id, 22)}</button>`);
+        html.push(`<section class="group ${this.openGroups.has(g.id) ? "" : "closed"}" id="grp-${g.id}" data-g="${g.id}">
+          <header class="group-head">
+            <span class="gname">${esc(g.name)}</span>
             <span class="cnt">${done}/${reg}</span>
-          </div><div class="cats">`);
-        g.categories.forEach((c) => {
-          const s = M.catStats(c.id);
-          if (hideEmpty && !s.registered && !vis.has(c.id)) return;
-          const exp = c.expectedMax != null ? ` · ~${c.expectedMax} relatados` : "";
-          const cntWarn = c.countStatus === "divergencia-grave" ? '<span class="badge bad" title="Os mapas de referência divergem muito na contagem">contagens divergem</span>'
-            : c.countStatus === "divergencia-leve" ? '<span class="badge warn" title="Pequena divergência de contagem entre os mapas">divergência leve</span>' : "";
-          const missing = c.expectedMax && s.registered < c.expectedMax ? `<span class="badge warn" title="Pontos com coordenadas ainda não cadastrados nesta ferramenta">${s.registered}/${c.expectedMax} cadastrados</span>` : "";
-          html.push(`<label class="cat ${s.registered ? "" : "empty"}" title="${esc(c.note || "")}">
-            <input type="checkbox" data-cat="${c.id}" ${vis.has(c.id) ? "checked" : ""}>
-            <span class="ico">${App.Icons.html(c.id, g.id, 22)}</span>
-            <span class="label">${esc(c.name)}</span>
-            <span class="meta">${s.done}/${s.registered}${exp}</span>
-            <span class="badges">${this.relevanceBadges(c.id)}${cntWarn}${missing}</span>
-          </label>`);
+            <button class="eye ${anyOn ? "" : "off"}" data-eye="${g.id}" title="${anyOn ? "Ocultar grupo" : "Mostrar grupo"}">${eye(anyOn)}</button>
+            <span class="chev">⌃</span>
+          </header><div class="cats">`);
+        cats.forEach((c) => {
+          const s = M.catStats(c.id), on = vis.has(c.id), open = this.openCats.has(c.id);
+          const cntWarn = c.countStatus === "divergencia-grave" ? '<span class="badge bad" title="Os mapas de referência divergem muito na contagem">contagens divergem</span>' : "";
+          const missing = c.expectedMax && s.registered < c.expectedMax ? `<span class="badge warn" title="Pontos com coordenadas ainda não cadastrados">${s.registered}/${c.expectedMax} cadastrados</span>` : "";
+          html.push(`<div class="cat-row ${on ? "" : "off"} ${s.registered ? "" : "empty"}" data-row="${c.id}" title="${esc(c.note || "")}">
+            <button class="cat-main" data-cat="${c.id}">${App.Icons.html(c.id, g.id, 24)}<span class="label">${esc(c.name)}</span></button>
+            <span class="meta">${s.done}/${s.registered || (c.expectedMax ? "0" : "0")}</span>
+            <button class="exp ${open ? "open" : ""}" data-expand="${c.id}" title="Detalhes e lista de itens">▾</button>
+            ${open ? `<div class="badges">${this.relevanceBadges(c.id)}${cntWarn}</div>` + this.itemsList(c.id) : ""}
+          </div>`);
         });
-        html.push("</div></div>");
+        html.push("</div></section>");
       });
       const tree = $("#category-tree");
       tree.innerHTML = html.join("");
-      $$("[data-indet]", tree).forEach((el) => (el.indeterminate = true));
+      $("#group-rail").innerHTML = rail.join("");
       $$(".group-head", tree).forEach((h) => h.addEventListener("click", (e) => {
-        if (e.target.matches("input")) return;
+        if (e.target.closest("[data-eye]")) return;
         const g = h.parentElement.dataset.g;
         this.openGroups.has(g) ? this.openGroups.delete(g) : this.openGroups.add(g);
         h.parentElement.classList.toggle("closed");
       }));
-      $$("[data-gcheck]", tree).forEach((cb) => cb.addEventListener("change", () => {
-        const g = M.groups.find((x) => x.id === cb.dataset.gcheck);
-        this.toggleCats(g.categories.map((c) => c.id), cb.checked);
+      $$("[data-eye]", tree).forEach((b) => b.addEventListener("click", () => {
+        const g = M.groups.find((x) => x.id === b.dataset.eye);
+        const on = !g.categories.some((c) => vis.has(c.id));
+        this.toggleCats(g.categories.map((c) => c.id), on);
       }));
-      $$("[data-cat]", tree).forEach((cb) => cb.addEventListener("change", () => this.toggleCats([cb.dataset.cat], cb.checked)));
+      $$("[data-cat]", tree).forEach((b) => b.addEventListener("click", () => this.toggleCats([b.dataset.cat], !vis.has(b.dataset.cat))));
+      $$("[data-expand]", tree).forEach((b) => b.addEventListener("click", () => {
+        const id = b.dataset.expand;
+        this.openCats.has(id) ? this.openCats.delete(id) : this.openCats.add(id);
+        this.renderTree();
+      }));
+      $$("[data-item]", tree).forEach((li) => li.addEventListener("click", (e) => {
+        const p = M.byId[li.dataset.item];
+        if (e.target.closest("[data-itemdone]")) return App.events.toggleDone(p);
+        if (!vis.has(p.c)) this.toggleCats([p.c], true);
+        App.events.openPoint(p, true);
+      }));
+      $$("[data-rail]", $("#group-rail")).forEach((b) => b.addEventListener("click", () => {
+        const id = b.dataset.rail;
+        this.openGroups.add(id);
+        const el = document.getElementById("grp-" + id);
+        el.classList.remove("closed");
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
+    },
+
+    /** Lista dos itens de uma categoria (numerados como no mapa). */
+    itemsList(cid) {
+      const M = App.Model, S = App.Store, list = M.byCat[cid], max = 400;
+      if (!list.length) return '<ol class="items"><li class="more">Nenhum ponto com coordenadas ainda — use a captura rápida (aba Dados).</li></ol>';
+      const rows = list.slice(0, max).map((p, i) => {
+        const d = S.isDone(p.id);
+        return `<li data-item="${esc(p.id)}" class="${d ? "done" : ""}"><span class="n">${i + 1}</span><span class="t">${esc(p.n)}</span>
+          <button class="small chk ${d ? "on" : ""}" data-itemdone="1" title="${d ? "Desmarcar" : "Marcar como concluído"}">${d ? "✓" : ""}</button></li>`;
+      });
+      const more = list.length > max ? `<li class="more">… e mais ${list.length - max} (use a busca)</li>` : "";
+      return `<ol class="items">${rows.join("")}${more}</ol>`;
     },
 
     renderOverall() {

@@ -26,7 +26,6 @@
       <div id="search-results" class="search-results" hidden></div>
     </div>
 
-    <div class="overall" id="overall-progress"></div>
 
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="filters">Filtros</button>
@@ -36,28 +35,31 @@
     </nav>
 
     <section class="panel active" id="tab-filters">
-      <div class="modes" id="modes">
-        <button data-mode="full">Mapa completo</button>
-        <button data-mode="p100">Modo 100%</button>
-        <button data-mode="platinum">Modo Platina</button>
-        <button data-mode="custom">Personalizado</button>
+      <div class="quick">
+        <button class="qbtn" data-mode="p100">Objetivos 100%</button>
+        <button class="qbtn" data-mode="full"><svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5zm0 11.5a4.5 4.5 0 110-9 4.5 4.5 0 010 9zm0-2.3a2.2 2.2 0 100-4.4 2.2 2.2 0 000 4.4z"/></svg> Mostrar tudo</button>
       </div>
-      <p class="mode-hint" id="mode-hint"></p>
-      <div class="filter-tools">
-        <label class="switch"><input type="checkbox" id="opt-hide-done"> Ocultar concluídos</label>
-        <label class="switch"><input type="checkbox" id="opt-hide-empty" checked> Ocultar categorias sem pontos</label>
-        <label class="switch"><input type="checkbox" id="opt-hide-dubious"> Ocultar duvidosos/duplicados</label>
-        <label class="switch"><input type="checkbox" id="opt-cluster" checked> Agrupar ícones próximos</label>
+      <div class="quick2">
+        <div class="dd">
+          <button class="ddbtn" id="btn-myfilters"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M3 5h18v2H3zm3 6h12v2H6zm4 6h4v2h-4z"/></svg> Meus filtros &#9662;</button>
+          <div class="ddmenu" id="myfilters" hidden>
+            <button data-mode="platinum">Modo Platina</button>
+            <button data-mode="custom">Personalizado (o que eu marcar)</button>
+            <label class="switch"><input type="checkbox" id="opt-plat-extras"> Platina: só o que vai além do 100%</label>
+            <label class="switch"><input type="checkbox" id="opt-hide-empty" checked> Ocultar categorias sem pontos</label>
+            <label class="switch"><input type="checkbox" id="opt-hide-dubious"> Ocultar duvidosos/duplicados</label>
+            <label class="switch"><input type="checkbox" id="opt-cluster" checked> Agrupar ícones próximos</label>
+            <div class="ddrow"><button class="small" id="btn-all-on">Mostrar todas</button><button class="small" id="btn-all-off">Ocultar todas</button></div>
+          </div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="opt-hide-done"><span class="sl"></span>Ocultar encontrados</label>
       </div>
-      <div class="filter-actions">
-        <button class="small" id="btn-all-on">Mostrar todas</button>
-        <button class="small" id="btn-all-off">Ocultar todas</button>
-        <button class="small" id="btn-expand">Expandir</button>
-      </div>
-      <div id="category-tree"></div>
+      <div id="mode-hint" class="mode-hint"></div>
+      <div class="tree-wrap"><nav id="group-rail" class="rail"></nav><div id="category-tree"></div></div>
     </section>
 
     <section class="panel" id="tab-progress">
+      <div class="overall" id="overall-progress"></div>
       <div class="seg" id="progress-scope">
         <button data-scope="p100" class="active">Requisitos 100%</button>
         <button data-scope="trophies">Troféus</button>

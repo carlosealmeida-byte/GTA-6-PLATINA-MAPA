@@ -1,6 +1,24 @@
-# Leonida 100% — Mapa de 100%, Platina e Rotas do GTA VI
+<p align="center"><img src="docs/img/banner.jpg" alt="Leonida 100% — mapa offline de GTA VI com filtros de 100%, Platina e rotas otimizadas" width="100%"></p>
 
-Mapa interativo **offline** de Leonida (GTA VI), com filtros separados para **100% de conclusão** e **Platina**, acompanhamento de progresso com salvamento automático e um **planejador de rotas otimizadas** para coletar itens sem atravessar o mapa à toa.
+<p align="center">
+  <img src="https://img.shields.io/badge/GTA-VI-ff5fa2?style=for-the-badge" alt="GTA VI">
+  <img src="https://img.shields.io/badge/Windows-instalador-2b0f4f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/funciona-offline-1d6f8f?style=for-the-badge" alt="Offline">
+  <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-ffb547?style=for-the-badge" alt="MIT">
+</p>
+
+<p align="center">
+  <a href="https://github.com/carlosealmeida-byte/GTA-6-PLATINA-MAPA/raw/claude/vibrant-einstein-e44g9e/dist/Leonida100-Instalador.exe"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar-Instalador%20(Windows)-ff5fa2?style=for-the-badge" alt="Baixar instalador"></a>
+  &nbsp;
+  <a href="https://github.com/carlosealmeida-byte/GTA-6-PLATINA-MAPA/raw/claude/vibrant-einstein-e44g9e/dist/Leonida100-Pessoal-Instalador.exe"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar-Vers%C3%A3o%20pessoal%20(%C3%ADcones%20GTA)-b02c78?style=for-the-badge" alt="Baixar versão pessoal"></a>
+</p>
+
+Mapa interativo **offline** de Leonida (GTA VI), com filtros separados para **100% de conclusão** e **Platina**, progresso salvo automaticamente e um **planejador de rotas otimizadas** para coletar itens sem atravessar o mapa à toa.
+
+<p align="center">
+  <img src="docs/img/mapa.jpg" alt="Mapa com filtros por categoria, nomes das regiões e ícones agrupados" width="49%">
+  <img src="docs/img/rota.jpg" alt="Rota terrestre otimizada numerada sobre o mapa" width="49%">
+</p>
 
 > Projeto de fã, sem afiliação com a Rockstar Games/Take-Two. Mapa-base e marcos: [gtadb.org](https://map.gtadb.org) e colaboradores, CC BY 4.0.
 
@@ -18,8 +36,10 @@ Funciona sem internet: o mapa, os tiles e os dados estão todos na pasta `app/`.
 
 ## O que dá para fazer
 
-- **Modos de filtro**: *Mapa completo*, *Modo 100%*, *Modo Platina* (inclui o 100%, porque o troféu "A Long Road" exige 100%, com a opção de ver só o que vai além disso) e *Personalizado*.
-- **Filtros por categoria** com ícones e cores, contagens `concluídos/cadastrados`, quantos itens cada site relata e etiquetas de relevância (`100%: 100 de 125`, `🏆 troféu`, `opcional`, `contagens divergem`).
+- **Painel minimalista**: busca no topo, botões **Objetivos 100%** e **Mostrar tudo**, menu **Meus filtros** (Modo Platina, Personalizado, ocultar categorias vazias e duvidosos, agrupar ícones) e a chave **Ocultar encontrados**.
+- **Grupos com atalhos** numa barra lateral, um "olho" para esconder o grupo inteiro e categorias com contador `encontrados/cadastrados`. A seta de cada categoria mostra os requisitos (100%, troféus) e a **lista numerada dos itens**, com o mesmo número do marcador no mapa.
+- **Nomes de condados e bairros no mapa**, números nos marcadores ao aproximar, botões de tela cheia e "ver Leonida inteira".
+- **Modo Platina** inclui o 100%, porque o troféu "A Long Road" exige 100%, com a opção de ver só o que vai além disso.
 - **Busca** por nome de local ou categoria (atalho `/`).
 - **Detalhes do ponto**: fonte, status de verificação, coordenadas, região, botões *Concluído* e *Estou aqui*.
 - **Progresso** por requisito de 100% e por troféu, com contador manual (o número que o jogo mostra), nível de confiança e "Confirmei no jogo".

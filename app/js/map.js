@@ -94,6 +94,25 @@
         }
       }
 
+      // Nomes de regiões (afastado) e bairros (perto), em maiúsculas condensadas, sem sobreposição.
+      if (this.labels && App.Store.state.options.labels !== false) {
+        const tier = z < 3 ? this.labels.regions : z < 6 ? this.labels.districts : null;
+        if (tier) {
+          const boxes = [];
+          ctx.font = `600 ${z < 3 ? 13 : 12}px Oswald, "Arial Narrow", sans-serif`;
+          ctx.lineJoin = "round";
+          for (const lb of tier) {
+            const pt = map.latLngToContainerPoint([lb.y, lb.x]);
+            if (pt.x < -80 || pt.y < -20 || pt.x > size.x + 80 || pt.y > size.y + 20) continue;
+            const w = ctx.measureText(lb.t).width, bx = [pt.x - w / 2 - 4, pt.y - 9, pt.x + w / 2 + 4, pt.y + 9];
+            if (boxes.some((o) => !(bx[2] < o[0] || bx[0] > o[2] || bx[3] < o[1] || bx[1] > o[3]))) continue;
+            boxes.push(bx);
+            ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(15,17,24,.85)"; ctx.strokeText(lb.t, pt.x, pt.y);
+            ctx.fillStyle = "#f4f1ea"; ctx.fillText(lb.t, pt.x, pt.y);
+          }
+        }
+      }
+
       // 2) Selos das categorias; pontos próximos viram um grupo que se separa ao aproximar.
       const groups = clusterOn ? clusterize(marks, S * 0.95) : marks.map((m) => ({ x: m.x, y: m.y, items: [m] }));
       groups.sort((a, b) => a.y - b.y);
@@ -114,6 +133,15 @@
             ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke();
           }
           ctx.globalAlpha = 1;
+          if (z >= 4.5 && it.num) {
+            // Número do item dentro da categoria (o mesmo da lista no painel).
+            const t = String(it.num), bx = m.x - s / 2 + 1, by = m.y - s / 2 + 1;
+            ctx.font = '700 10px Oswald, "Arial Narrow", sans-serif';
+            const w = Math.max(14, ctx.measureText(t).width + 7);
+            ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(bx - w / 2, by - 7, w, 14, 7); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#111"; ctx.fillText(t, bx, by + 0.5);
+          }
           screen.push({ x: m.x, y: m.y, r: s / 2, it });
         } else {
           drawCluster(ctx, g, S);
@@ -138,6 +166,44 @@
   });
 
   const CLUSTER_MAX_ZOOM = 5.5;
+  const LEONIDA = L.latLngBounds([-8800, -10200], [9300, 3600]);
+
+  /** Rótulos: regiões (último trecho do endereço) e bairros (penúltimo), no ponto mediano. */
+  function buildLabels() {
+    const reg = new Map(), dis = new Map();
+    const add = (m, k, p) => { if (!m.has(k)) m.set(k, []); m.get(k).push(p); };
+    (window.GTA6_POINTS || []).forEach((p) => {
+      const parts = p.n.split(",").map((s) => s.trim()).filter(Boolean);
+      if (parts.length >= 2) add(reg, parts[parts.length - 1], p);
+      if (parts.length >= 3) add(dis, parts[parts.length - 2], p);
+    });
+    const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+    const mk = (m, min) => Array.from(m.entries())
+      .filter(([k, a]) => a.length >= min && k !== "Leonida" && !/^\d|Route|I-\d|US-|Ave$|St$|Dr$|Ln$|Ct$/.test(k))
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([k, a]) => ({ t: k.toUpperCase(), x: med(a.map((p) => p.x)), y: med(a.map((p) => p.y)) }));
+    const uniq = (arr) => { const seen = new Set(); return arr.filter((l) => !seen.has(l.t) && seen.add(l.t)); };
+    return { regions: mk(reg, 20), districts: uniq(mk(dis, 6).concat(mk(reg, 20))) };
+  }
+
+  /** Controles extras: tela cheia e "ver Leonida inteira". */
+  const MapTools = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd(map) {
+      const d = L.DomUtil.create("div", "leaflet-bar map-tools");
+      d.innerHTML = '<a href="#" role="button" title="Tela cheia" data-t="fs">⛶</a><a href="#" role="button" title="Ver Leonida inteira" data-t="fit">⌂</a>';
+      L.DomEvent.disableClickPropagation(d);
+      d.addEventListener("click", (e) => {
+        e.preventDefault();
+        const t = e.target.closest("[data-t]");
+        if (!t) return;
+        if (t.dataset.t === "fit") return map.fitBounds(LEONIDA);
+        if (document.fullscreenElement) document.exitFullscreen();
+        else (document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : Promise.reject()).catch(() => {});
+      });
+      return d;
+    },
+  });
 
   /** Agrupamento guloso por distância em tela (grade espacial para vizinhos). */
   function clusterize(pts, R) {
@@ -219,6 +285,8 @@
         keepBuffer: 4,
       }).addTo(map);
       this.layer = new PointLayer().addTo(map);
+      this.layer.labels = buildLabels();
+      new MapTools().addTo(map);
       const v = App.Store.state.view;
       if (v) map.setView([v.y, v.x], v.z); else map.setView([1000, -3800], 1);
 
@@ -265,10 +333,14 @@
     /** Redesenha os pontos visíveis com base no modelo/filtros. */
     render(cats) {
       const M = App.Model, S = App.Store, items = [];
+      if (!this._num || this._numFor !== M.points) {
+        this._num = new Map(); this._numFor = M.points;
+        Object.values(M.byCat).forEach((list) => list.forEach((p, i) => this._num.set(p.id, i + 1)));
+      }
       for (const p of M.points) {
         if (!M.pointVisible(p, cats)) continue;
         const c = M.cats[p.c];
-        items.push({ p, group: c.group, fill: App.Icons.GROUP_FILL[c.group] || c.color, done: S.isDone(p.id), bad: M.isBad(p) });
+        items.push({ p, num: p.c === "gtadb_landmark" ? 0 : this._num.get(p.id), group: c.group, fill: App.Icons.GROUP_FILL[c.group] || c.color, done: S.isDone(p.id), bad: M.isBad(p) });
       }
       this.layer.setItems(items);
       return items.length;
