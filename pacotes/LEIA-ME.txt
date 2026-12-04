@@ -1,0 +1,8 @@
+Coloque aqui arquivos de pontos (.json, .csv, .geojson ou .zip do markers.gtadb.org).
+Com o Leonida100.exe aberto, eles aparecem em Dados > "Importar <arquivo>".
+
+CSV: categoria,nome,x,y,fonte,status,descricao
+ - categoria: id do catálogo (ex.: cocaine_flamingo, meteorite, stunt_jump) ou o nome exibido
+ - x, y: coordenadas do jogo (as mesmas mostradas no canto inferior esquerdo do mapa)
+ - status: verificado | nao_confirmado | duvidoso
+Pontos repetidos (mesma categoria a menos de 8 m) e fora do mapa são rejeitados.

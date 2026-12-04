@@ -1,0 +1,8 @@
+# progresso pessoal e backups gerados pelo launcher
+progresso.json
+progresso.json.tmp
+backups/
+# pacotes pessoais (mantém só os modelos)
+pacotes/*
+!pacotes/LEIA-ME.txt
+!pacotes/modelo.csv

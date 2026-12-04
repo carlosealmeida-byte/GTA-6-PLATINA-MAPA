@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leonida 100% — Mapa de Platina do GTA VI</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <header class="brand">
+      <div class="logo">VI</div>
+      <div>
+        <h1>Leonida 100%</h1>
+        <p class="sub">Mapa de conclusão e platina · GTA VI</p>
+      </div>
+      <button id="btn-collapse" class="icon-btn" title="Recolher painel">⟨</button>
+    </header>
+
+    <div class="search">
+      <input id="search" type="search" placeholder="Pesquisar locais, categorias…" autocomplete="off">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+
+    <div class="overall" id="overall-progress"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="filters">Filtros</button>
+      <button class="tab" data-tab="progress">Progresso</button>
+      <button class="tab" data-tab="route">Rotas</button>
+      <button class="tab" data-tab="data">Dados</button>
+    </nav>
+
+    <section class="panel active" id="tab-filters">
+      <div class="modes" id="modes">
+        <button data-mode="full">Mapa completo</button>
+        <button data-mode="p100">Modo 100%</button>
+        <button data-mode="platinum">Modo Platina</button>
+        <button data-mode="custom">Personalizado</button>
+      </div>
+      <p class="mode-hint" id="mode-hint"></p>
+      <div class="filter-tools">
+        <label class="switch"><input type="checkbox" id="opt-hide-done"> Ocultar concluídos</label>
+        <label class="switch"><input type="checkbox" id="opt-hide-empty" checked> Ocultar categorias sem pontos</label>
+        <label class="switch"><input type="checkbox" id="opt-hide-dubious"> Ocultar duvidosos/duplicados</label>
+      </div>
+      <div class="filter-actions">
+        <button class="small" id="btn-all-on">Mostrar todas</button>
+        <button class="small" id="btn-all-off">Ocultar todas</button>
+        <button class="small" id="btn-expand">Expandir</button>
+      </div>
+      <div id="category-tree"></div>
+    </section>
+
+    <section class="panel" id="tab-progress">
+      <div class="seg" id="progress-scope">
+        <button data-scope="p100" class="active">Requisitos 100%</button>
+        <button data-scope="trophies">Troféus</button>
+      </div>
+      <p class="warn-box">Nenhum requisito foi verificado dentro do jogo por esta ferramenta. Os números vêm de guias da comunidade e trazem o nível de confiança. Marque <b>“Confirmei no jogo”</b> quando conferir no menu de estatísticas.</p>
+      <div id="progress-list"></div>
+    </section>
+
+    <section class="panel" id="tab-route">
+      <div id="route-setup">
+        <label class="field">O que coletar
+          <select id="route-target"></select>
+        </label>
+        <div id="route-cats" class="route-cats" hidden></div>
+        <div class="grid2">
+          <label class="field">Ponto de partida
+            <select id="route-start">
+              <option value="last">Minha última posição</option>
+              <option value="pick">Escolher no mapa</option>
+              <option value="free">Livre (melhor início)</option>
+            </select>
+          </label>
+          <label class="field">Final da rota
+            <select id="route-end">
+              <option value="open">Terminar no último item</option>
+              <option value="closed">Voltar ao início</option>
+            </select>
+          </label>
+          <label class="field">Deslocamento
+            <select id="route-travel">
+              <option value="land">Terrestre (carro/a pé)</option>
+              <option value="air">Aéreo (linha reta)</option>
+            </select>
+          </label>
+          <label class="field">Quantos visitar
+            <input id="route-limit" type="number" min="1" placeholder="todos">
+          </label>
+        </div>
+        <label class="switch"><input type="checkbox" id="route-only-pending" checked> Só itens ainda não concluídos</label>
+        <label class="switch"><input type="checkbox" id="route-auto" checked> Recalcular ao marcar como concluído</label>
+        <label class="switch"><input type="checkbox" id="route-skip-dubious" checked> Ignorar pontos duvidosos/duplicados</label>
+        <div id="route-startinfo" class="muted"></div>
+        <div class="row">
+          <button class="primary" id="btn-route">Calcular rota otimizada</button>
+          <button id="btn-route-clear" class="ghost">Limpar</button>
+        </div>
+      </div>
+      <div id="route-status" class="route-status"></div>
+      <div id="route-summary"></div>
+      <ol id="route-list" class="route-list"></ol>
+    </section>
+
+    <section class="panel" id="tab-data">
+      <h3>Salvamento</h3>
+      <p class="muted" id="save-status">—</p>
+      <div class="row wrap">
+        <button id="btn-export">Exportar progresso</button>
+        <button id="btn-import">Importar progresso/pontos</button>
+        <input type="file" id="file-import" accept=".json,.csv,.zip,.geojson" hidden>
+      </div>
+      <h3>Adicionar pontos</h3>
+      <p class="muted">Ative o modo de edição e clique no mapa para cadastrar um ponto (com categoria, fonte e status de verificação). Também é possível importar JSON, CSV (<code>categoria,nome,x,y,fonte,status</code>), GeoJSON ou coleções exportadas do <i>markers.gtadb.org</i>.</p>
+      <label class="switch"><input type="checkbox" id="opt-edit"> Modo de edição (clique no mapa adiciona ponto)</label>
+      <div id="packs"></div>
+      <h3>Qualidade dos dados</h3>
+      <div id="data-quality"></div>
+      <h3>Fontes</h3>
+      <div id="sources-list"></div>
+      <h3>Zona de perigo</h3>
+      <button class="danger" id="btn-reset">Apagar todo o progresso</button>
+    </section>
+
+    <footer class="credits">
+      Mapa-base e marcos: <a href="https://map.gtadb.org" target="_blank" rel="noopener">gtadb.org</a> e colaboradores (CC BY 4.0), reconstrução da comunidade — pode diferir do jogo.
+      Projeto de fã, sem afiliação com a Rockstar Games/Take-Two.
+    </footer>
+  </aside>
+
+  <main id="map-wrap">
+    <div id="map"></div>
+    <button id="btn-expand-sidebar" class="icon-btn floating" title="Abrir painel" hidden>⟩</button>
+    <div id="coords" class="coords"></div>
+    <div id="legend" class="legend">
+      <div class="legend-title">Legenda <button class="icon-btn tiny" id="btn-legend">–</button></div>
+      <div class="legend-body" id="legend-body"></div>
+    </div>
+    <div id="pick-banner" class="pick-banner" hidden>Clique no mapa para definir o ponto de partida · <button id="btn-pick-cancel" class="small">Cancelar</button></div>
+    <div id="toast" class="toast" hidden></div>
+  </main>
+</div>
+
+<dialog id="point-dialog">
+  <form method="dialog" id="point-form">
+    <h3 id="point-dialog-title">Novo ponto</h3>
+    <label class="field">Nome <input name="n" required></label>
+    <label class="field">Categoria <select name="c" id="point-cat"></select></label>
+    <div class="grid2">
+      <label class="field">X (jogo) <input name="x" type="number" step="0.1" required></label>
+      <label class="field">Y (jogo) <input name="y" type="number" step="0.1" required></label>
+    </div>
+    <label class="field">Descrição <textarea name="d" rows="2"></textarea></label>
+    <label class="field">Fonte (URL ou referência) <input name="ref" placeholder="ex.: vi no jogo em 05/12; vídeo X; site Y"></label>
+    <label class="field">Status de verificação
+      <select name="s">
+        <option value="verificado">Verificado por mim no jogo</option>
+        <option value="nao_confirmado">Não confirmado</option>
+        <option value="duvidoso">Duvidoso</option>
+      </select>
+    </label>
+    <div class="row end">
+      <button value="cancel" formnovalidate class="ghost">Cancelar</button>
+      <button value="save" class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="data/catalog.js"></script>
+<script src="data/points.js"></script>
+<script src="data/navgrid.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/model.js"></script>
+<script src="js/route-solver.js"></script>
+<script src="js/map.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/route.js"></script>
+<script src="js/io.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

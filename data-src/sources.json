@@ -1,0 +1,90 @@
+{
+  "_comment": "Registro de fontes. Toda categoria, requisito e ponto referencia ids daqui. Datas = quando a informação foi lida.",
+  "sources": {
+    "mapgenie": {
+      "name": "MapGenie — Leonida",
+      "url": "https://mapgenie.io/grand-theft-auto-6/maps/leonida",
+      "kind": "mapa-comunidade",
+      "read": "2026-12-04",
+      "notes": "Contagens por categoria lidas do HTML público (window.mapData, 4.086 locais em 120+ categorias). As coordenadas dos pontos são carregadas por API interna e não foram importadas (acesso negado pela política da sessão)."
+    },
+    "ign": {
+      "name": "IGN — GTA 6 Leonida Map",
+      "url": "https://www.ign.com/maps/gta-6/leonida",
+      "kind": "mapa-comunidade",
+      "read": "2026-12-04",
+      "notes": "O mapa da IGN é o mesmo banco de dados do MapGenie (o HTML declara mapType=mapgenie, mapId=1100 e os mesmos ids de categoria). NÃO é uma fonte independente."
+    },
+    "gta6map": {
+      "name": "GTA6MAP.IO",
+      "url": "https://gta6map.io/pt",
+      "kind": "mapa-comunidade",
+      "read": "2026-12-04",
+      "notes": "Contagens por categoria lidas do HTML público. Usa os tiles do gtadb.org. O site declara que as contagens são 'confirmadas até agora' e que 'há mais no jogo'."
+    },
+    "gtabase": {
+      "name": "GTABase — GTA 6 Map",
+      "url": "https://www.gtabase.com/pt/gta-6/mapa/",
+      "kind": "mapa-comunidade",
+      "read": "2026-12-04",
+      "notes": "Contagens por categoria lidas do HTML público (7.275 locais em 117 categorias, 'atualizado em 4/12/2026'). Os marcadores são servidos ofuscados de propósito; não foram decodificados. Usa os tiles do gtadb.org."
+    },
+    "gtadb": {
+      "name": "gtadb.org (rolux/gtadb.org)",
+      "url": "https://github.com/rolux/gtadb.org",
+      "kind": "dados-abertos",
+      "license": "CC BY 4.0 (dados e tiles) / MIT (código)",
+      "attribution": "GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org ; GTA VI Landmarks Data (CC BY 4.0) — https://map.gtadb.org",
+      "read": "2026-12-04",
+      "notes": "Mapa-base (tiles 'day') e 5.723 marcos com coordenadas do jogo. O mapa-base é uma reconstrução da comunidade desenhada antes do lançamento; detalhes podem diferir do jogo."
+    },
+    "guides-100": {
+      "name": "Guias de 100% da comunidade (consenso via busca)",
+      "url": "https://timesaver.gg/blog/gta-6-100-percent-completion",
+      "urls": [
+        "https://games.gg/grand-theft-auto-vi/guides/gta-6-complete-checklist/",
+        "https://timesaver.gg/blog/gta-6-100-percent-completion",
+        "https://www.gtabites.com/guides/gta-6-100-percent-completion",
+        "https://metaforge.app/gta-6/gta-6-100-percent-completion-checklist",
+        "https://gta6.university/guides/gta-6-100-percent-completion/",
+        "https://nerdsnack.com/gta-6-100-percent-completion/",
+        "https://www.theclick.gg/gta-6-100-percent-completion-checklist/",
+        "https://conquestcapped.com/guides/gta-6/100-percent-completion/",
+        "https://www.respec.net/guide/337-gta-6-100-percent-completion-checklist"
+      ],
+      "kind": "guia-comunidade",
+      "read": "2026-12-04",
+      "notes": "Lido apenas via resultados de busca (as páginas não puderam ser abertas nesta sessão). Guias não oficiais, publicados nas 2 semanas após o lançamento; números divergem entre si. Confirme no menu Progresso > Estatísticas > Conclusão 100%."
+    },
+    "guides-trophy": {
+      "name": "Listas de troféus da comunidade (consenso via busca)",
+      "url": "https://www.playstationtrophies.org/game/grand-theft-auto-6/trophies/",
+      "urls": [
+        "https://www.playstationtrophies.org/game/grand-theft-auto-6/trophies/",
+        "https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/",
+        "https://www.pcgamer.com/games/grand-theft-auto/gta-6-achievements-list/",
+        "https://insider-gaming.com/complete-gta-6-trophy-list-how-to-get-all-trophies-achievements/",
+        "https://www.keengamer.com/articles/guides/gta-6-trophy-guide-platinum-roadmap-all-55-trophies/",
+        "https://leonipedia.com/guides/trophy-list/",
+        "https://www.pushsquare.com/guides/gta-6-trophy-guide-and-roadmap",
+        "https://gtaside.com/games/gta6/trophies/"
+      ],
+      "kind": "guia-comunidade",
+      "read": "2026-12-04",
+      "notes": "Lido apenas via resultados de busca. Consenso: 55 troféus (1 Platina, 2 Ouro, 6 Prata, 46 Bronze; 28 ocultos). Só os troféus listados em requirements.json foram identificados com descrição; os demais não foram catalogados."
+    },
+    "wikipedia": {
+      "name": "Wikipedia — Grand Theft Auto VI",
+      "url": "https://en.wikipedia.org/wiki/Grand_Theft_Auto_VI",
+      "kind": "referência",
+      "read": "2026-12-04",
+      "notes": "Lançamento em 19/11/2026 para PS5 e Xbox Series X/S; PC previsto para 2027."
+    },
+    "user": {
+      "name": "Você (adicionado no próprio mapa)",
+      "url": "",
+      "kind": "usuário",
+      "notes": "Pontos criados ou importados pelo usuário."
+    }
+  }
+}
