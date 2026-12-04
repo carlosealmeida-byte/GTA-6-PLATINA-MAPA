@@ -95,6 +95,8 @@ func main() {
 	})
 	mux.HandleFunc("/api/state", handleState)
 	mux.HandleFunc("/api/packs", handlePacks)
+	mux.HandleFunc("/api/versao", handleVersao)
+	mux.HandleFunc("/api/atualizar", handleAtualizar)
 	mux.HandleFunc("/api/icones/baixar", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "use POST", http.StatusMethodNotAllowed)
@@ -116,7 +118,7 @@ func main() {
 
 	srv := &http.Server{Handler: guard(mux, *port), ReadHeaderTimeout: 10 * time.Second}
 	fmt.Println("==============================================")
-	fmt.Println("  Leonida 100% — Mapa de Platina do GTA VI" + edicao)
+	fmt.Println("  Leonida 100% — Mapa de Platina do GTA VI" + edicao + "  v" + versao)
 	fmt.Println("==============================================")
 	fmt.Println("Endereço:  ", url)
 	fmt.Println("Progresso: ", filepath.Join(baseDir, stateFile))
@@ -125,6 +127,7 @@ func main() {
 	if !*noBrowser {
 		go func() { time.Sleep(300 * time.Millisecond); openBrowser(url) }()
 	}
+	go avisarAtualizacao()
 	go func() {
 		c := make(chan os.Signal, 1)
 		signal.Notify(c, os.Interrupt)

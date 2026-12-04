@@ -105,6 +105,12 @@ python3 tools/build_navgrid.py                   # só se os tiles mudarem
 
 Para corrigir categorias, contagens ou requisitos, edite `data-src/*.json` e rode `build_data.py`. O script valida as referências e falha se algo estiver inconsistente.
 
+## Atualização automática
+
+A partir da versão 1.3.0, o programa instalado verifica sozinho, ao abrir, se há uma versão nova publicada aqui no GitHub (`dist/versao.json`). Se houver, ele baixa o instalador da sua edição (normal ou pessoal), **confere a assinatura SHA-256**, instala por cima em silêncio e **reabre o mapa**. O progresso (`progresso.json`, `backups/`, `pacotes/`) nunca é apagado. Para só ser avisado, sem instalar sozinho, desligue *Dados → Atualizações → Atualizar automaticamente ao abrir*.
+
+Para publicar uma versão nova: edite `VERSION` e `NOTAS.txt`, rode `tools/release.sh` (gera os dois instaladores e o `versao.json`) e faça commit e push.
+
 ## Versão pessoal com os ícones do GTA
 
 O programa aceita um **pacote local de ícones**: `atlas.png` + `manifest.json`, no formato do conjunto de ícones do GTA VI usado no mapa do MapGenie. Com o pacote, 104 das 117 categorias passam a usar os ícones do jogo; as demais continuam com os selos próprios. Esses arquivos **não fazem parte do repositório nem do instalador público**: ficam só no seu computador.

@@ -1,0 +1,21 @@
+{
+  "versao": "1.3.0",
+  "data": "2026-12-04",
+  "notas": [
+    "Atualização automática: o programa avisa e instala versões novas sozinho, mantendo o seu progresso.",
+    "Painel de filtros minimalista, nomes de regiões e bairros no mapa, números nos marcadores.",
+    "Novo ícone e instaladores com visual novo."
+  ],
+  "instaladores": {
+    "normal": {
+      "url": "https://github.com/carlosealmeida-byte/GTA-6-PLATINA-MAPA/raw/claude/vibrant-einstein-e44g9e/dist/Leonida100-Instalador.exe",
+      "sha256": "81cc236036cec6c2a6228b2a53950a4080429e64950b776b02f1a32f7c0c453b",
+      "bytes": 42991309
+    },
+    "pessoal": {
+      "url": "https://github.com/carlosealmeida-byte/GTA-6-PLATINA-MAPA/raw/claude/vibrant-einstein-e44g9e/dist/Leonida100-Pessoal-Instalador.exe",
+      "sha256": "315584f07bbcde227683346e2f041248feb383d9a5ac79263b9998b89c0fdb70",
+      "bytes": 42987815
+    }
+  }
+}

@@ -4,7 +4,9 @@
 Unicode true
 !include "MUI2.nsh"
 
-!define VERSION "1.2.0"
+!ifndef VERSION
+  !define VERSION "0.0.0-dev"   ; tools/release.sh passa -DVERSION=<conteúdo do arquivo VERSION>
+!endif
 !ifdef PESSOAL
   ; Versão pessoal (makensis -DPESSOAL): instalação e porta separadas; na 1ª execução o programa
   ; baixa os ícones do GTA para icones\ no PC do usuário. O instalador não contém essas imagens.
@@ -59,6 +61,17 @@ Section "Programa" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
   ; Atualização: troca só os arquivos do programa; progresso.json/backups/pacotes ficam intactos.
+  ; Atualização automática: o programa antigo acabou de fechar; espera o .exe ser liberado.
+  StrCpy $0 0
+  espera:
+    ClearErrors
+    Delete "$INSTDIR\Leonida100.exe"
+    IfErrors 0 liberado
+    IntOp $0 $0 + 1
+    IntCmp $0 60 liberado
+    Sleep 250
+    Goto espera
+  liberado:
   RMDir /r "$INSTDIR\app"
   File "${EXESRC}"
   File "..\README.md"
@@ -92,6 +105,12 @@ Section "Programa" SecMain
   WriteRegDWORD HKCU "${UNINST}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST}" "NoRepair" 1
 SectionEnd
+
+; Instalação silenciosa (usada pela atualização automática): reabre o mapa no final.
+Function .onInstSuccess
+  IfSilent 0 +2
+    Exec '"$INSTDIR\Leonida100.exe"'
+FunctionEnd
 
 Section "Uninstall"
   Delete "$INSTDIR\Leonida100.exe"

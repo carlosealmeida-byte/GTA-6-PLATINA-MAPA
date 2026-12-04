@@ -95,6 +95,7 @@
     renderSoon("init");
     App.Icons.setOnLoad(U.debounce(() => { App.MapView.layer._redraw(); renderSoon("icons"); }, 30));
     App.IO.loadIconPack();
+    App.Update.init();
     document.getElementById("opt-hide-done").checked = !!App.Store.state.options.hideDone;
     document.getElementById("opt-hide-empty").checked = !!App.Store.state.options.hideEmpty;
     document.getElementById("opt-hide-dubious").checked = !!App.Store.state.options.hideDubious;

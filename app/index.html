@@ -113,6 +113,8 @@
     </section>
 
     <section class="panel" id="tab-data">
+      <h3>Atualizações</h3>
+      <div id="update-settings"></div>
       <h3>Salvamento</h3>
       <p class="muted" id="save-status">—</p>
       <div class="row wrap">
@@ -168,6 +170,10 @@
       <button class="small" id="cap-undo" title="Ctrl+Z">Desfazer</button>
       <button class="small primary" id="cap-stop">Concluir</button>
     </div>
+    <div id="update-banner" class="update-banner" hidden>
+      <div id="upd-text"></div>
+      <div class="row"><button class="small primary" id="upd-now">Atualizar agora</button><button class="small ghost" id="upd-later">Depois</button></div>
+    </div>
     <div id="pick-banner" class="pick-banner" hidden>Clique no mapa para definir o ponto de partida · <button id="btn-pick-cancel" class="small">Cancelar</button></div>
     <div id="toast" class="toast" hidden></div>
   </main>
@@ -211,6 +217,7 @@
 <script src="js/ui.js"></script>
 <script src="js/route.js"></script>
 <script src="js/io.js"></script>
+<script src="js/update.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

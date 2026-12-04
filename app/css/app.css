@@ -292,3 +292,10 @@ dialog h3 { margin-top: 0; }
 .toggle input:checked + .sl::after { left: 18px; }
 .mode-hint { font-size: 12px; color: var(--accent-2); margin: 2px 0 4px; }
 .overall { padding: 0 0 8px; }
+
+.update-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 960; width: min(520px, calc(100% - 140px));
+  background: linear-gradient(120deg, #2b0f4f, #6a1d6e); border: 1.5px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 34px #000a; }
+.update-banner ul { margin: 6px 0 0 18px; padding: 0; font-size: 12.5px; color: #f1d9ea; }
+.update-banner .row { margin: 10px 0 0; }
+.update-banner.busy #upd-text::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid #fff; border-right-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; vertical-align: -1px; }
+@keyframes girar { to { transform: rotate(360deg); } }
