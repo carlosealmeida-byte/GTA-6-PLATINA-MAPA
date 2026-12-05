@@ -105,9 +105,11 @@ python3 tools/build_navgrid.py                   # só se os tiles mudarem
 
 Para corrigir categorias, contagens ou requisitos, edite `data-src/*.json` e rode `build_data.py`. O script valida as referências e falha se algo estiver inconsistente.
 
-## Atualização automática
+## Atualizações
 
-A partir da versão 1.3.0, o programa instalado verifica sozinho, ao abrir, se há uma versão nova publicada aqui no GitHub (`dist/versao.json`). Se houver, ele baixa o instalador da sua edição (normal ou pessoal), **confere a assinatura SHA-256**, instala por cima em silêncio e **reabre o mapa**. O progresso (`progresso.json`, `backups/`, `pacotes/`) nunca é apagado. Para só ser avisado, sem instalar sozinho, desligue *Dados → Atualizações → Atualizar automaticamente ao abrir*.
+Ao abrir, o programa instalado verifica se há uma versão nova publicada aqui no GitHub (`dist/versao.json`) e, se houver, mostra um aviso no mapa com as novidades e o botão **Baixar atualização**. Baixe, feche a janela preta do programa e execute o instalador: ele atualiza por cima e **mantém o seu progresso** (`progresso.json`, `backups/`, `pacotes/`). O programa não baixa nem executa nada sozinho, de propósito: esse comportamento faz antivírus confundirem o programa com malware. Para não receber avisos, desligue *Dados → Atualizações → Avisar quando houver versão nova*.
+
+**Alerta de vírus?** O instalador não tem assinatura digital paga, então o Windows pode desconfiar dele (falso positivo). Todo o código está neste repositório. Você pode conferir o arquivo no [VirusTotal](https://www.virustotal.com) e, se o Windows Defender bloquear, enviar o arquivo para análise da Microsoft em [Envio de arquivos do Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission), escolhendo "Incorrectly detected as malware".
 
 Para publicar uma versão nova: edite `VERSION` e `NOTAS.txt`, rode `tools/release.sh` (gera os dois instaladores e o `versao.json`) e faça commit e push.
 

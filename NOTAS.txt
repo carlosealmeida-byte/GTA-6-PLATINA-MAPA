@@ -1,3 +1,3 @@
-Atualização automática: o programa avisa e instala versões novas sozinho, mantendo o seu progresso.
-Painel de filtros minimalista, nomes de regiões e bairros no mapa, números nos marcadores.
-Novo ícone e instaladores com visual novo.
+Corrige o alerta de vírus (falso positivo) do Windows Defender: o programa não baixa nem executa mais nada sozinho.
+A atualização agora avisa no mapa e baixa o instalador pelo navegador; instalar por cima mantém o seu progresso.
+O programa e o instalador passam a informar nome, versão e descrição do produto.

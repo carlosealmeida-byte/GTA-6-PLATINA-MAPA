@@ -14,7 +14,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"regexp"
@@ -96,7 +95,6 @@ func main() {
 	mux.HandleFunc("/api/state", handleState)
 	mux.HandleFunc("/api/packs", handlePacks)
 	mux.HandleFunc("/api/versao", handleVersao)
-	mux.HandleFunc("/api/atualizar", handleAtualizar)
 	mux.HandleFunc("/api/icones/baixar", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "use POST", http.StatusMethodNotAllowed)
@@ -294,21 +292,6 @@ func isOurs(url string) bool {
 	}
 	defer resp.Body.Close()
 	return resp.Header.Get("X-Leonida") == "1"
-}
-
-func openBrowser(url string) {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
-	case "darwin":
-		cmd = exec.Command("open", url)
-	default:
-		cmd = exec.Command("xdg-open", url)
-	}
-	if err := cmd.Start(); err != nil {
-		fmt.Println("Abra no navegador:", url)
-	}
 }
 
 func fail(err error) {

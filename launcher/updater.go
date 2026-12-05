@@ -7,22 +7,15 @@ package main
 //	{"versao":"1.3.0","data":"2026-12-04","notas":["..."],
 //	 "instaladores":{"normal":{"url":"...","sha256":"..."},"pessoal":{"url":"...","sha256":"..."}}}
 //
-// O launcher compara com a própria versão; se houver uma mais nova, baixa o instalador da sua
-// edição, confere o SHA-256, executa-o em modo silencioso por cima da instalação atual (que
-// preserva progresso.json, backups/ e pacotes/) e encerra. O instalador reabre o programa.
+// O launcher compara com a própria versão e, se houver uma mais nova, o mapa avisa e oferece o
+// link do instalador da sua edição. O launcher NÃO baixa nem executa programas sozinho
+// (esse padrão faz antivírus confundirem o programa com malware); quem instala é você.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -113,106 +106,16 @@ func buscarManifesto(forcar bool) (*manifestoVersao, error) {
 func handleVersao(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	out := map[string]any{"atual": versao, "edicao": edicaoID(), "suporta": runtime.GOOS == "windows"}
+	out := map[string]any{"atual": versao, "edicao": edicaoID()}
 	m, err := buscarManifesto(r.URL.Query().Get("forcar") == "1")
 	if err != nil {
 		out["erro"] = err.Error()
 	} else if versao != "dev" && maisNova(m.Versao, versao) {
-		if _, ok := m.Instaladores[edicaoID()]; ok {
-			out["disponivel"] = map[string]any{"versao": m.Versao, "data": m.Data, "notas": m.Notas}
+		if inst, ok := m.Instaladores[edicaoID()]; ok && strings.HasPrefix(inst.URL, "https://") {
+			out["disponivel"] = map[string]any{"versao": m.Versao, "data": m.Data, "notas": m.Notas, "url": inst.URL, "sha256": inst.SHA256}
 		}
 	}
 	_ = json.NewEncoder(w).Encode(out)
-}
-
-// handleAtualizar: POST /api/atualizar -> baixa, confere e executa o instalador; depois encerra.
-func handleAtualizar(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	fail := func(code int, err error) {
-		w.WriteHeader(code)
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "erro": err.Error()})
-	}
-	if r.Method != http.MethodPost {
-		fail(http.StatusMethodNotAllowed, errors.New("use POST"))
-		return
-	}
-	if runtime.GOOS != "windows" {
-		fail(http.StatusNotImplemented, errors.New("atualização automática só no Windows; baixe a versão nova no GitHub"))
-		return
-	}
-	cacheMu.Lock()
-	if atualizando {
-		cacheMu.Unlock()
-		fail(http.StatusConflict, errors.New("atualização já em andamento"))
-		return
-	}
-	atualizando = true
-	cacheMu.Unlock()
-	defer func() { cacheMu.Lock(); atualizando = false; cacheMu.Unlock() }()
-
-	m, err := buscarManifesto(true)
-	if err != nil {
-		fail(http.StatusBadGateway, err)
-		return
-	}
-	if !maisNova(m.Versao, versao) {
-		fail(http.StatusConflict, errors.New("já está na versão mais recente"))
-		return
-	}
-	inst, ok := m.Instaladores[edicaoID()]
-	if !ok || !strings.HasPrefix(inst.URL, "https://") || len(inst.SHA256) != 64 {
-		fail(http.StatusBadGateway, errors.New("instalador não encontrado no manifesto"))
-		return
-	}
-	dst := filepath.Join(os.TempDir(), fmt.Sprintf("Leonida100-%s-%s.exe", edicaoID(), m.Versao))
-	if err := baixarConferindo(inst.URL, inst.SHA256, dst); err != nil {
-		fail(http.StatusBadGateway, err)
-		return
-	}
-	// /S = silencioso; /D = pasta atual (precisa ser o último parâmetro, sem aspas).
-	cmd := exec.Command(dst, "/S", "/D="+baseDir)
-	if err := cmd.Start(); err != nil {
-		fail(http.StatusInternalServerError, err)
-		return
-	}
-	_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "versao": m.Versao})
-	if f, ok := w.(http.Flusher); ok {
-		f.Flush()
-	}
-	fmt.Println("Atualizando para a versão", m.Versao, "— o programa vai reabrir sozinho.")
-	go func() { time.Sleep(800 * time.Millisecond); os.Exit(0) }()
-}
-
-func baixarConferindo(url, sha, dst string) error {
-	c := &http.Client{Timeout: 10 * time.Minute}
-	req, _ := http.NewRequest(http.MethodGet, url, nil)
-	req.Header.Set("User-Agent", "Leonida100/"+versao)
-	resp, err := c.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download: HTTP %d", resp.StatusCode)
-	}
-	tmp := dst + ".part"
-	f, err := os.Create(tmp)
-	if err != nil {
-		return err
-	}
-	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, 512<<20))
-	f.Close()
-	if err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, sha) {
-		os.Remove(tmp)
-		return fmt.Errorf("assinatura SHA-256 não confere (arquivo corrompido ou adulterado)")
-	}
-	_ = os.Remove(dst)
-	return os.Rename(tmp, dst)
 }
 
 // avisarAtualizacao mostra no console, ao abrir, se há versão nova.

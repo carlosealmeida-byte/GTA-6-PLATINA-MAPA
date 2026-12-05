@@ -22,6 +22,13 @@ Unicode true
 !endif
 
 Name "${APPNAME}"
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey /LANG=1046 "ProductName" "${APPNAME}"
+VIAddVersionKey /LANG=1046 "FileDescription" "Instalador do ${APPNAME} - mapa offline de GTA VI"
+VIAddVersionKey /LANG=1046 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=1046 "ProductVersion" "${VERSION}"
+VIAddVersionKey /LANG=1046 "LegalCopyright" "MIT - Leonida 100% contributors (projeto de fã)"
+VIAddVersionKey /LANG=1046 "CompanyName" "Leonida 100% (projeto de código aberto)"
 InstallDir "$LOCALAPPDATA\${APPID}"
 InstallDirRegKey HKCU "Software\${APPID}" "InstallDir"
 RequestExecutionLevel user
@@ -61,14 +68,18 @@ Section "Programa" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
   ; Atualização: troca só os arquivos do programa; progresso.json/backups/pacotes ficam intactos.
-  ; Atualização automática: o programa antigo acabou de fechar; espera o .exe ser liberado.
+  ; Atualizando por cima: se o programa ainda estiver aberto, pede para fechá-lo.
   StrCpy $0 0
   espera:
     ClearErrors
     Delete "$INSTDIR\Leonida100.exe"
     IfErrors 0 liberado
     IntOp $0 $0 + 1
-    IntCmp $0 60 liberado
+    IntCmp $0 12 0 aguarda
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "O ${APPNAME} está aberto. Feche a janela preta do programa e clique em Repetir." IDRETRY +2
+      Abort
+      StrCpy $0 0
+    aguarda:
     Sleep 250
     Goto espera
   liberado:
@@ -105,12 +116,6 @@ Section "Programa" SecMain
   WriteRegDWORD HKCU "${UNINST}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST}" "NoRepair" 1
 SectionEnd
-
-; Instalação silenciosa (usada pela atualização automática): reabre o mapa no final.
-Function .onInstSuccess
-  IfSilent 0 +2
-    Exec '"$INSTDIR\Leonida100.exe"'
-FunctionEnd
 
 Section "Uninstall"
   Delete "$INSTDIR\Leonida100.exe"
